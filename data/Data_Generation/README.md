@@ -347,3 +347,94 @@ Exit code is **1** if any uploads failed, **0** otherwise.
 
 - **Jira:** [ZCS-19551](https://synacor.atlassian.net/browse/ZCS-19551)
 - **Shell equivalent:** `zm-load-testing/upload_unique_eml.sh`
+
+
+
+# Zimbra HTTP Upload Benchmark (`http_file_upload.py`)
+
+An asyncio load-testing tool that uploads synthetic files to a Zimbra server's `/service/upload` endpoint across a pool of user accounts, optionally commits them to Briefcase, and reports throughput and latency percentiles.
+
+## Features
+
+- Generates syntactically valid, size-controlled files: **PDF, JPG, PNG, MPG, CSV**
+- Mix of **small** and **large** uploads with configurable weights
+- Simulates thousands of users (`user1..userN@domain`) with **round-robin** or **random** selection
+- On-demand SOAP `AuthRequest` login with per-user token caching (or a static token)
+- Optional commit to Briefcase (folder id `16`) via `SaveDocumentRequest`
+- Summary stats: success rate, req/s, MB/s, p50/p90/p95/p99 upload latency, commit latency, failure breakdown
+
+## Requirements
+
+- Python 3.9+
+- `aiohttp`, `numpy`
+
+```bash
+pip install aiohttp numpy
+```
+
+## Usage
+
+```bash
+python3 http_file_upload.py \
+  --url https://mail.example.com/service/upload \
+  --zimbra-host mail.example.com \
+  --user-prefix user --domain mail.example.com \
+  --password "YourPassword" \
+  --total-users 5000 \
+  --user-selection round-robin \
+  --duration 300 \
+  --concurrency 10 \
+  --commit-to-briefcase
+```
+
+### Quick smoke test with a static token
+
+```bash
+python3 http_file_upload.py --url https://127.0.0.1/service/upload \
+  --auth-token "<ZM_AUTH_TOKEN>" --duration 30 --concurrency 2
+```
+
+### Only PNG/PDF, larger files, heavier large-file mix
+
+```bash
+python3 http_file_upload.py --zimbra-host mail.example.com --domain mail.example.com \
+  --password "pw" --file-types pdf,png --large-size-mb 20 \
+  --weight-small 50 --weight-large 50
+```
+
+## Options
+
+| Option | Default | Description |
+|---|---|---|
+| `--url` | `https://127.0.0.1/service/upload` | Target upload URL |
+| `--concurrency` | `2` | Concurrent uploads per batch |
+| `--duration` | `60` | Test duration (seconds) |
+| `--pacing-delay` | `2.5` | Sleep between batches (seconds) |
+| `--commit-to-briefcase` | off | Commit uploads to Briefcase folder 16 |
+| `--total-users` | `5000` | Size of the user pool |
+| `--user-start-idx` | `1` | First user index |
+| `--user-selection` | `round-robin` | `round-robin` or `random` |
+| `--file-types` | `pdf,jpg,png,mpg,csv` | Comma-separated file types |
+| `--small-size-kb` | `16` | Small upload size (KB) |
+| `--large-size-mb` | `5` | Large upload size (MB) |
+| `--weight-small` | `70` | Weight of small uploads |
+| `--weight-large` | `30` | Weight of large uploads |
+| `--zimbra-host` | none | Host for SOAP auth/commit (required for login or commit) |
+| `--user-prefix` | `user` | Username prefix |
+| `--domain` | `zimbraeng.com` | Email domain |
+| `--password` | none | Password shared by all test users |
+| `--auth-token` | none | Static `ZM_AUTH_TOKEN` (skips SOAP login) |
+
+## How it works
+
+1. Pre-generates one small and one large payload per file type.
+2. Each iteration picks `--concurrency` users, obtains (cached) auth tokens, and uploads one random file type per user in parallel.
+3. If `--commit-to-briefcase` is set, the returned upload ID is parsed and saved to Briefcase via SOAP.
+4. Sleeps `--pacing-delay`, repeating until `--duration` elapses, then prints combined, small, and large summaries.
+
+## Notes
+
+- Users are named `<prefix><index>@<domain>`; accounts must exist with the same password.
+- TLS certificate verification is **disabled** (for test environments with self-signed certs).
+- Run only against systems you own or are authorized to load-test.
+- Passwords on the command line may appear in shell history/process lists; prefer a dedicated test password.% 
