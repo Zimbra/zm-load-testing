@@ -106,3 +106,92 @@ kill %1
 ```
 
 Compare the CSV timestamps to see worker PID changes (reloads) against resumption rates.
+
+---
+
+# DB Performance Stats Collection Scripts
+
+## 1. `db_perf_test_stats.sh`
+
+Captures and compares MySQL/MariaDB global status metrics and sharded `cred_store` activity (`mboxgroup1..100`) before and after a load test, or summarizes `/opt/zimbra/zmstat/mysql.csv` over a recent or explicit UTC time window.
+
+### Usage
+
+```bash
+./db_perf_test_stats.sh before
+./db_perf_test_stats.sh after
+./db_perf_test_stats.sh last [MINUTES]
+./db_perf_test_stats.sh range <START_UTC_HH:MM:SS> <END_UTC_HH:MM:SS>
+
+
+# Zimbra DB Stats Scripts
+
+Two Bash helpers for inspecting the sharded `cred_store` table (`mboxgroup1..100`) and MySQL activity on a Zimbra mailstore node. Intended for performance runs (e.g. JMeter) against token/refresh-token workloads.
+
+## Prerequisites
+
+- Run as the `zimbra` user on a mailstore node.
+- `mysql` and `zmlocalconfig` on `PATH` (`/opt/zimbra/bin`).
+- Connection: the scripts first try `mysql zimbra`. If that fails, they fall back to the socket and password from `zmlocalconfig` (`mysql_socket`, `zimbra_mysql_password`, or `mysql_root_password`).
+- `db_perf_test_stats.sh last|range` also needs zmstat data in `/opt/zimbra/zmstat/mysql.csv`.
+
+---
+
+## 2. `gather_cred_store_stats.sh`
+
+One-off snapshot of `cred_store` analytics and global DB activity.
+
+```bash
+./gather_cred_store_stats.sh [output_file]
+```
+
+Default output file: `cred_store_db_stats_<YYYYmmdd_HHMMSS>.txt`. Output is also printed to the console.
+
+| Section | Content |
+|---|---|
+| 1/6 | Footprint across all shards: shard count, estimated rows, data/index size, fragmented space |
+| 2/6 | Token profile: total tokens, distinct devices and mailboxes, min/max/avg token version |
+| 3/6 | Rotation distribution tiers (version 0, 1, 2-5, 6-20, >20) with percentages |
+| 4/6 | Active vs. expired tokens, oldest created and latest updated times |
+| 5/6 | Top 10 most-rotated ("hot") device rows |
+| 6/6 | Global counters: `Com_*`, `Innodb_rows_*`, data reads/writes, fsyncs |
+
+How it works: discovers every `mboxgroup*` schema that has a `cred_store` table, copies the rows into one in-memory temporary table, and runs the analytics against it. Timestamps in seconds or milliseconds are detected automatically.
+
+Exits with an error if MySQL is unreachable or no shard has `cred_store`.
+
+Note: it reads every `cred_store` row, so it can be heavy on very large tables. Section 6/6 counters are cumulative since MySQL start, not per-test deltas.
+
+Captures before/after snapshots and reports deltas, or summarises historic zmstat data.
+
+```bash
+./db_perf_test_stats.sh before                 # baseline, before the test
+./db_perf_test_stats.sh after                  # snapshot + delta report
+./db_perf_test_stats.sh last <minutes>         # e.g. last 60 (default 60)
+./db_perf_test_stats.sh range <start> <end>    # UTC HH:MM:SS, e.g. 05:30:00 07:30:00
+```
+
+### Modes
+
+- **`before` / `after`**: snapshots are stored in `/tmp/zm_perf_snapshots/` (`db_snapshot_before.txt`, `db_snapshot_after.txt`). `after` requires a prior `before` and prints a delta report.
+- **`last <minutes>`**: summarises the most recent N minutes from `mysql.csv`.
+- **`range <start> <end>`**: summarises the zmstat rows between two UTC times of day.
+
+### Metrics reported
+
+- **Throughput:** queries, updates, inserts, selects and commits, with per-second rates.
+- **Concurrency and locks:** running and connected threads, row lock waits, average lock wait.
+- **Buffer pool and I/O:** redo log fsyncs/sec, buffer pool hit ratio, physical reads (`before`/`after` mode only).
+- **cred_store (before/after only):** total tokens, distinct devices, max and avg token version, active and expired tokens, table data and index size.
+
+
+### Notes
+
+- `last` and `range` assume zmstat samples every 30 seconds (duration = samples x 30s) and report peak threads and the other metrics from the selected window. `last` uses the last `minutes x 2` rows.
+- `range` compares times of day only (no date), so it is not suitable for windows crossing midnight.
+- Both need the `mysql.csv` columns `timestamp`, `Questions`, `Com_update`, `Innodb_row_lock_*`, `Innodb_os_log_fsyncs`, `Innodb_buffer_pool_*` and `Threads_*`.
+- `IO_CSV` is defined in the script but not used.
+
+---
+
+
