@@ -1,0 +1,606 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.2">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="ZCO SAML" enabled="true">
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables" enabled="true">
+        <collectionProp name="Arguments.arguments"/>
+      </elementProp>
+      <boolProp name="TestPlan.tearDown_on_shutdown">false</boolProp>
+    </TestPlan>
+    <hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="ZCO users" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" enabled="true">
+          <stringProp name="LoopController.loops">${__P(LOAD.ZCOSAML.loopcount)}</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">${__P(LOAD.ZCOSAML.users)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">${__P(LOAD.ZCOSAML.rampup)}</stringProp>
+        <boolProp name="ThreadGroup.delayedStart">false</boolProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${__P(LOAD.duration)}</stringProp>
+        <stringProp name="ThreadGroup.delay">${__P(LOAD.delay)}</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">false</boolProp>
+      </ThreadGroup>
+      <hashTree>
+        <CookieManager guiclass="CookiePanel" testclass="CookieManager" testname="Cookies" enabled="true">
+          <collectionProp name="CookieManager.cookies"/>
+          <boolProp name="CookieManager.clearEachIteration">true</boolProp>
+          <boolProp name="CookieManager.controlledByThreadGroup">false</boolProp>
+        </CookieManager>
+        <hashTree/>
+        <ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="HTTP Config" enabled="true">
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables" enabled="true">
+            <collectionProp name="Arguments.arguments"/>
+          </elementProp>
+          <stringProp name="HTTPSampler.domain">${__P(HTTP.server)}</stringProp>
+          <stringProp name="HTTPSampler.port">${__P(HTTP.port)}</stringProp>
+          <stringProp name="HTTPSampler.protocol">${__P(HTTP.protocol)}</stringProp>
+          <stringProp name="HTTPSampler.implementation">Java</stringProp>
+        </ConfigTestElement>
+        <hashTree/>
+        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="Accounts" enabled="true">
+          <stringProp name="delimiter">,</stringProp>
+          <stringProp name="fileEncoding"></stringProp>
+          <stringProp name="filename">${__P(ACCOUNTS.csv)}</stringProp>
+          <boolProp name="ignoreFirstLine">false</boolProp>
+          <boolProp name="quotedData">false</boolProp>
+          <boolProp name="recycle">true</boolProp>
+          <stringProp name="shareMode">shareMode.all</stringProp>
+          <boolProp name="stopThread">false</boolProp>
+          <stringProp name="variableNames">IDP_USER,IDP_PASS,TEST_ACCOUNT</stringProp>
+        </CSVDataSet>
+        <hashTree/>
+        <kg.apc.jmeter.timers.VariableThroughputTimer guiclass="kg.apc.jmeter.timers.VariableThroughputTimerGui" testclass="kg.apc.jmeter.timers.VariableThroughputTimer" testname="Throughput Shaping Timer" enabled="true">
+          <collectionProp name="load_profile">
+            <collectionProp name="41275712">
+              <stringProp name="1669959236">${__P(LOAD.RPS.start)}</stringProp>
+              <stringProp name="1244494845">${__P(LOAD.RPS.end)}</stringProp>
+              <stringProp name="-291202470">${__P(LOAD.RPS.duration)}</stringProp>
+            </collectionProp>
+          </collectionProp>
+        </kg.apc.jmeter.timers.VariableThroughputTimer>
+        <hashTree/>
+        <ThroughputController guiclass="ThroughputControllerGui" testclass="ThroughputController" testname="Throughput Controller" enabled="true">
+          <intProp name="ThroughputController.style">1</intProp>
+          <boolProp name="ThroughputController.perThread">false</boolProp>
+          <intProp name="ThroughputController.maxThroughput">1</intProp>
+          <FloatProperty>
+            <name>ThroughputController.percentThroughput</name>
+            <value>100.0</value>
+            <savedValue>0.0</savedValue>
+          </FloatProperty>
+        </ThroughputController>
+        <hashTree>
+          <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="00 Generate verifier / challenge / nonce / RelayState" enabled="true">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="cacheKey">false</stringProp>
+            <stringProp name="script">import java.security.MessageDigest
+import java.security.SecureRandom
+
+def rnd = new SecureRandom()
+def b64u = { byte[] b -&gt; Base64.getUrlEncoder().withoutPadding().encodeToString(b) }
+def rb = { int n -&gt; byte[] x = new byte[n]; rnd.nextBytes(x); return x }
+
+String verifier  = b64u(rb(32))
+String challenge = b64u(MessageDigest.getInstance(&quot;SHA-256&quot;).digest(verifier.getBytes(&quot;US-ASCII&quot;)))
+String nonce     = b64u(rb(12))
+
+vars.put(&quot;verifier&quot;, verifier)
+vars.put(&quot;challenge&quot;, challenge)
+vars.put(&quot;nonce&quot;, nonce)
+vars.put(&quot;relayState&quot;, &quot;zco:&quot; + props.get(&quot;ZCO.port&quot;) + &quot;:&quot; + nonce + &quot;:&quot; + challenge)
+SampleResult.setResponseData(&quot;RelayState=&quot; + vars.get(&quot;relayState&quot;), &quot;UTF-8&quot;)
+</stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="filename"></stringProp>
+          </JSR223Sampler>
+          <hashTree/>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="01 GET samllogin?RelayState (-&gt; IdP login page)" enabled="true">
+            <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" enabled="true">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="RelayState" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">true</boolProp>
+                  <stringProp name="Argument.value">${relayState}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                  <boolProp name="HTTPArgument.use_equals">true</boolProp>
+                  <stringProp name="Argument.name">RelayState</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">${__P(HTTP.server)}</stringProp>
+            <stringProp name="HTTPSampler.port">${__P(HTTP.port)}</stringProp>
+            <stringProp name="HTTPSampler.protocol">${__P(HTTP.protocol)}</stringProp>
+            <stringProp name="HTTPSampler.path">${__P(SAML.login.path)}</stringProp>
+            <stringProp name="HTTPSampler.method">GET</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">false</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <boolProp name="HTTPSampler.BROWSER_COMPATIBLE_MULTIPART">false</boolProp>
+            <boolProp name="HTTPSampler.image_parser">false</boolProp>
+            <boolProp name="HTTPSampler.concurrentDwn">false</boolProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <boolProp name="HTTPSampler.md5">false</boolProp>
+            <intProp name="HTTPSampler.ipSourceType">0</intProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Browser UA" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">User-Agent</stringProp>
+                  <stringProp name="Header.value">Mozilla/5.0 (Windows NT 10.0; Win64; x64)</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Parse IdP login form" enabled="true">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="cacheKey">false</stringProp>
+              <stringProp name="script">import java.util.regex.Pattern
+
+String html = prev.getResponseDataAsString()
+def unesc = { String s -&gt; s.replace(&quot;\u0026amp;&quot;, &quot;\u0026&quot;).replace(&quot;\u0026quot;&quot;, &quot;\u0022&quot;).replace(&quot;\u0026#x3D;&quot;, &quot;=&quot;).replace(&quot;\u0026#61;&quot;, &quot;=&quot;).replace(&quot;\u0026#x2B;&quot;, &quot;+&quot;).replace(&quot;\u0026#x2F;&quot;, &quot;/&quot;) }
+int flags = Pattern.CASE_INSENSITIVE | Pattern.DOTALL
+
+def fm = Pattern.compile(&quot;&lt;form\\b[^&gt;]*?\\baction=\&quot;([^\&quot;]+)\&quot;&quot;, flags).matcher(html)
+if (!fm.find()) {
+  prev.setSuccessful(false)
+  prev.setResponseMessage(&quot;IdP login form not found. Status &quot; + prev.getResponseCode() + &quot;, final page: &quot; + html.take(200))
+  return
+}
+vars.put(&quot;idpAction&quot;, unesc(fm.group(1)))
+
+def sb = new StringBuilder()
+def im = Pattern.compile(&quot;&lt;input\\b[^&gt;]*&gt;&quot;, flags).matcher(html)
+while (im.find()) {
+  String tag = im.group()
+  if (!Pattern.compile(&quot;type=\&quot;hidden\&quot;&quot;, flags).matcher(tag).find()) continue
+  def n = Pattern.compile(&quot;\\bname=\&quot;([^\&quot;]*)\&quot;&quot;, flags).matcher(tag)
+  def v = Pattern.compile(&quot;\\bvalue=\&quot;([^\&quot;]*)\&quot;&quot;, flags).matcher(tag)
+  if (n.find()) {
+    sb.append(URLEncoder.encode(n.group(1), &quot;UTF-8&quot;)).append(&quot;=&quot;).append(URLEncoder.encode(v.find() ? unesc(v.group(1)) : &quot;&quot;, &quot;UTF-8&quot;)).append(&quot;&amp;&quot;)
+  }
+}
+sb.append(&quot;username=&quot;).append(URLEncoder.encode(vars.get(&quot;IDP_USER&quot;), &quot;UTF-8&quot;))
+sb.append(&quot;&amp;password=&quot;).append(URLEncoder.encode(vars.get(&quot;IDP_PASS&quot;), &quot;UTF-8&quot;))
+vars.put(&quot;idpBody&quot;, sb.toString())
+</stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="filename"></stringProp>
+            </JSR223PostProcessor>
+            <hashTree/>
+          </hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="02 POST IdP credentials (-&gt; SAMLResponse form)" enabled="true">
+            <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.value">${idpBody}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.path">${idpAction}</stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">false</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <boolProp name="HTTPSampler.BROWSER_COMPATIBLE_MULTIPART">false</boolProp>
+            <boolProp name="HTTPSampler.image_parser">false</boolProp>
+            <boolProp name="HTTPSampler.concurrentDwn">false</boolProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <boolProp name="HTTPSampler.md5">false</boolProp>
+            <intProp name="HTTPSampler.ipSourceType">0</intProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Form content type" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Content-Type</stringProp>
+                  <stringProp name="Header.value">application/x-www-form-urlencoded</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">User-Agent</stringProp>
+                  <stringProp name="Header.value">Mozilla/5.0 (Windows NT 10.0; Win64; x64)</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Extract SAMLResponse + RelayState + ACS URL" enabled="true">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="cacheKey">false</stringProp>
+              <stringProp name="script">import java.util.regex.Pattern
+
+String html = prev.getResponseDataAsString()
+def unesc = { String s -&gt; s.replace(&quot;\u0026amp;&quot;, &quot;\u0026&quot;).replace(&quot;\u0026quot;&quot;, &quot;\u0022&quot;).replace(&quot;\u0026#x3D;&quot;, &quot;=&quot;).replace(&quot;\u0026#61;&quot;, &quot;=&quot;).replace(&quot;\u0026#x2B;&quot;, &quot;+&quot;).replace(&quot;\u0026#x2F;&quot;, &quot;/&quot;) }
+int flags = Pattern.CASE_INSENSITIVE | Pattern.DOTALL
+def fail = { String msg -&gt; prev.setSuccessful(false); prev.setResponseMessage(msg); log.error(&quot;ZCO step 02: &quot; + msg) }
+
+def inputValue = { String name -&gt;
+  def im = Pattern.compile(&quot;&lt;input\\b[^&gt;]*&gt;&quot;, flags).matcher(html)
+  while (im.find()) {
+    String tag = im.group()
+    if (Pattern.compile(&quot;\\bname=\&quot;&quot; + name + &quot;\&quot;&quot;, flags).matcher(tag).find()) {
+      def v = Pattern.compile(&quot;\\bvalue=\&quot;([^\&quot;]*)\&quot;&quot;, flags).matcher(tag)
+      return v.find() ? unesc(v.group(1)) : &quot;&quot;
+    }
+  }
+  return null
+}
+
+String saml = inputValue(&quot;SAMLResponse&quot;)
+if (saml == null) { fail(&quot;No SAMLResponse form returned by IdP (bad credentials, OTP or required action?). Page: &quot; + html.take(200)); return }
+String relay = inputValue(&quot;RelayState&quot;)
+def am = Pattern.compile(&quot;&lt;form\\b[^&gt;]*?\\baction=\&quot;([^\&quot;]+)\&quot;&quot;, flags).matcher(html)
+String acs = am.find() ? unesc(am.group(1)) : null
+
+vars.put(&quot;samlResponse&quot;, saml.replaceAll(&quot;\\s&quot;, &quot;&quot;))
+String acsCfg = props.get(&quot;SAML.acs.path&quot;)
+String acsCfgUrl = acsCfg.toLowerCase().startsWith(&quot;http&quot;) ? acsCfg : (props.get(&quot;HTTP.protocol&quot;) + &quot;://&quot; + props.get(&quot;HTTP.server&quot;) + &quot;:&quot; + props.get(&quot;HTTP.port&quot;) + acsCfg)
+String acsCfgPath = new URI(acsCfgUrl).getPath()
+vars.put(&quot;acsUrl&quot;, acsCfgUrl)
+log.info(&quot;ZCO step 02: samlLen=&quot; + saml.length() + &quot; acs=&quot; + acs + &quot; relayMatch=&quot; + (relay == vars.get(&quot;relayState&quot;)))
+
+if (relay != vars.get(&quot;relayState&quot;)) { fail(&quot;IdP did not preserve RelayState. got=&quot; + relay); return }
+if (acs != null &amp;&amp; !acs.toLowerCase().contains(acsCfgPath.toLowerCase())) { fail(&quot;Unexpected ACS URL: &quot; + acs); return }
+</stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="filename"></stringProp>
+            </JSR223PostProcessor>
+            <hashTree/>
+          </hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="03 POST SAMLResponse to samlreceiver (-&gt; loopback form)" enabled="true">
+            <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" enabled="true">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="SAMLResponse" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">true</boolProp>
+                  <stringProp name="Argument.value">${samlResponse}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                  <boolProp name="HTTPArgument.use_equals">true</boolProp>
+                  <stringProp name="Argument.name">SAMLResponse</stringProp>
+                </elementProp>
+                <elementProp name="RelayState" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">true</boolProp>
+                  <stringProp name="Argument.value">${relayState}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                  <boolProp name="HTTPArgument.use_equals">true</boolProp>
+                  <stringProp name="Argument.name">RelayState</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.path">${acsUrl}</stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">false</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <boolProp name="HTTPSampler.BROWSER_COMPATIBLE_MULTIPART">false</boolProp>
+            <boolProp name="HTTPSampler.image_parser">false</boolProp>
+            <boolProp name="HTTPSampler.concurrentDwn">false</boolProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <boolProp name="HTTPSampler.md5">false</boolProp>
+            <intProp name="HTTPSampler.ipSourceType">0</intProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Form content type" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Content-Type</stringProp>
+                  <stringProp name="Header.value">application/x-www-form-urlencoded</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="HTTP 200" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="49586">200</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <intProp name="Assertion.test_type">8</intProp>
+              <stringProp name="Assertion.custom_message"></stringProp>
+              <boolProp name="Assertion.assume_success">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Auto-submit form" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="-2045430245">document.forms[0].submit()</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+              <intProp name="Assertion.test_type">16</intProp>
+              <stringProp name="Assertion.custom_message"></stringProp>
+              <boolProp name="Assertion.assume_success">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+            <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Extract credential + nonce" enabled="true">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="cacheKey">false</stringProp>
+              <stringProp name="script">import java.util.regex.Pattern
+
+String html = prev.getResponseDataAsString()
+int flags = Pattern.CASE_INSENSITIVE | Pattern.DOTALL
+def inputValue = { String name -&gt;
+  def im = Pattern.compile(&quot;&lt;input\\b[^&gt;]*&gt;&quot;, flags).matcher(html)
+  while (im.find()) {
+    String tag = im.group()
+    if (Pattern.compile(&quot;\\bname=\&quot;&quot; + name + &quot;\&quot;&quot;, flags).matcher(tag).find()) {
+      def v = Pattern.compile(&quot;\\bvalue=\&quot;([^\&quot;]*)\&quot;&quot;, flags).matcher(tag)
+      return v.find() ? v.group(1) : &quot;&quot;
+    }
+  }
+  return null
+}
+String cred = inputValue(&quot;credential&quot;)
+if (cred == null) cred = inputValue(&quot;token&quot;)
+vars.put(&quot;credential&quot;, cred ?: &quot;NOT_FOUND&quot;)
+vars.put(&quot;hNonce&quot;, inputValue(&quot;nonce&quot;) ?: &quot;NOT_FOUND&quot;)
+def am = Pattern.compile(&quot;&lt;form\\b[^&gt;]*?\\baction=\&quot;([^\&quot;]+)\&quot;&quot;, flags).matcher(html)
+vars.put(&quot;loopbackAction&quot;, am.find() ? am.group(1) : &quot;NOT_FOUND&quot;)
+log.info(&quot;ZCO step 03: credentialFound=&quot; + (cred != null) + &quot; nonceMatch=&quot; + (vars.get(&quot;hNonce&quot;) == vars.get(&quot;nonce&quot;)))
+</stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="filename"></stringProp>
+            </JSR223PostProcessor>
+            <hashTree/>
+            <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Verify handoff form + security headers" enabled="true">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="cacheKey">false</stringProp>
+              <stringProp name="script">String hdrs = prev.getResponseHeaders().toLowerCase()
+String err = null
+if (!vars.get(&quot;credential&quot;).matches(&quot;^zcx1\\.[A-Za-z0-9_-]{43}\$&quot;)) err = &quot;credential is not zcx1.&lt;43 chars&gt;: &quot; + vars.get(&quot;credential&quot;)
+else if (vars.get(&quot;hNonce&quot;) != vars.get(&quot;nonce&quot;)) err = &quot;nonce mismatch: &quot; + vars.get(&quot;hNonce&quot;)
+else if (vars.get(&quot;loopbackAction&quot;) != &quot;http://127.0.0.1:&quot; + props.get(&quot;ZCO.port&quot;) + &quot;/zcoThirdPartyMfa&quot;) err = &quot;unexpected loopback action: &quot; + vars.get(&quot;loopbackAction&quot;)
+else if (!hdrs.contains(&quot;cache-control: no-store&quot;)) err = &quot;Cache-Control must be no-store&quot;
+else if (!hdrs.contains(&quot;pragma: no-cache&quot;)) err = &quot;Pragma must be no-cache&quot;
+else if (!hdrs.contains(&quot;referrer-policy: no-referrer&quot;)) err = &quot;Referrer-Policy must be no-referrer&quot;
+else if (hdrs.contains(&quot;zm_auth_token=&quot;)) err = &quot;ZM_AUTH_TOKEN must not be set&quot;
+if (err != null) { AssertionResult.setFailure(true); AssertionResult.setFailureMessage(err) }
+</stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="filename"></stringProp>
+            </JSR223Assertion>
+            <hashTree/>
+          </hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="04 SOAP CredentialExchangeAuthRequest" enabled="true">
+            <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.value">&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;&lt;soap:Envelope xmlns:soap=&quot;http://www.w3.org/2003/05/soap-envelope&quot;&gt;&lt;soap:Header&gt;&lt;context xmlns=&quot;urn:zimbra&quot;/&gt;&lt;/soap:Header&gt;&lt;soap:Body&gt;&lt;CredentialExchangeAuthRequest xmlns=&quot;urn:zimbraAccount&quot;&gt;&lt;credential&gt;${credential}&lt;/credential&gt;&lt;verifier&gt;${verifier}&lt;/verifier&gt;&lt;account by=&quot;name&quot;&gt;${TEST_ACCOUNT}&lt;/account&gt;&lt;/CredentialExchangeAuthRequest&gt;&lt;/soap:Body&gt;&lt;/soap:Envelope&gt;</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">${__P(HTTP.server)}</stringProp>
+            <stringProp name="HTTPSampler.port">${__P(HTTP.port)}</stringProp>
+            <stringProp name="HTTPSampler.protocol">${__P(HTTP.protocol)}</stringProp>
+            <stringProp name="HTTPSampler.path">${__P(SOAP.path)}</stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">false</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <boolProp name="HTTPSampler.BROWSER_COMPATIBLE_MULTIPART">false</boolProp>
+            <boolProp name="HTTPSampler.image_parser">false</boolProp>
+            <boolProp name="HTTPSampler.concurrentDwn">false</boolProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <boolProp name="HTTPSampler.md5">false</boolProp>
+            <intProp name="HTTPSampler.ipSourceType">0</intProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="SOAP headers" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Content-Type</stringProp>
+                  <stringProp name="Header.value">application/soap+xml; charset=utf-8</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">User-Agent</stringProp>
+                  <stringProp name="Header.value">Zimbra-ZCO/10.1.22</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="CredentialExchangeAuthResponse, no Fault" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="-196080925">CredentialExchangeAuthResponse</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+              <intProp name="Assertion.test_type">16</intProp>
+              <stringProp name="Assertion.custom_message"></stringProp>
+              <boolProp name="Assertion.assume_success">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+            <RegexExtractor guiclass="RegexExtractorGui" testclass="RegexExtractor" testname="authToken" enabled="true">
+              <stringProp name="RegexExtractor.useHeaders">false</stringProp>
+              <stringProp name="RegexExtractor.refname">authToken</stringProp>
+              <stringProp name="RegexExtractor.regex">&lt;authToken&gt;([^&lt;]+)&lt;/authToken&gt;</stringProp>
+              <stringProp name="RegexExtractor.template">$1$</stringProp>
+              <stringProp name="RegexExtractor.default">NOT_FOUND</stringProp>
+              <stringProp name="RegexExtractor.match_number">1</stringProp>
+              <boolProp name="RegexExtractor.default_empty_value">false</boolProp>
+            </RegexExtractor>
+            <hashTree/>
+          </hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="05 SOAP GetInfoRequest with authToken" enabled="true">
+            <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.value">&lt;soap:Envelope xmlns:soap=&quot;http://www.w3.org/2003/05/soap-envelope&quot;&gt;&lt;soap:Header&gt;&lt;context xmlns=&quot;urn:zimbra&quot;&gt;&lt;authToken&gt;${authToken}&lt;/authToken&gt;&lt;nosession/&gt;&lt;/context&gt;&lt;/soap:Header&gt;&lt;soap:Body&gt;&lt;GetInfoRequest xmlns=&quot;urn:zimbraAccount&quot; sections=&quot;mbox&quot;/&gt;&lt;/soap:Body&gt;&lt;/soap:Envelope&gt;</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">${__P(HTTP.server)}</stringProp>
+            <stringProp name="HTTPSampler.port">${__P(HTTP.port)}</stringProp>
+            <stringProp name="HTTPSampler.protocol">${__P(HTTP.protocol)}</stringProp>
+            <stringProp name="HTTPSampler.path">${__P(SOAP.path)}</stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">false</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <boolProp name="HTTPSampler.BROWSER_COMPATIBLE_MULTIPART">false</boolProp>
+            <boolProp name="HTTPSampler.image_parser">false</boolProp>
+            <boolProp name="HTTPSampler.concurrentDwn">false</boolProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <boolProp name="HTTPSampler.md5">false</boolProp>
+            <intProp name="HTTPSampler.ipSourceType">0</intProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="SOAP headers" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Content-Type</stringProp>
+                  <stringProp name="Header.value">application/soap+xml; charset=utf-8</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="GetInfoResponse" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="-702047899">GetInfoResponse</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+              <intProp name="Assertion.test_type">16</intProp>
+              <stringProp name="Assertion.custom_message"></stringProp>
+              <boolProp name="Assertion.assume_success">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+        <ResultCollector guiclass="SimpleDataWriter" testclass="ResultCollector" testname="Simple Data Writer" enabled="true">
+          <boolProp name="ResultCollector.error_logging">false</boolProp>
+          <objProp>
+            <name>saveConfig</name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>false</threadName>
+              <dataType>false</dataType>
+              <encoding>false</encoding>
+              <assertions>false</assertions>
+              <subresults>false</subresults>
+              <responseData>false</responseData>
+              <samplerData>false</samplerData>
+              <xml>false</xml>
+              <fieldNames>true</fieldNames>
+              <responseHeaders>false</responseHeaders>
+              <requestHeaders>false</requestHeaders>
+              <responseDataOnError>false</responseDataOnError>
+              <saveAssertionResultsFailureMessage>false</saveAssertionResultsFailureMessage>
+              <assertionsResultsToSave>0</assertionsResultsToSave>
+              <bytes>true</bytes>
+              <url>true</url>
+            </value>
+          </objProp>
+          <objProp>
+            <name></name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>false</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>false</threadName>
+              <dataType>false</dataType>
+              <encoding>false</encoding>
+              <assertions>false</assertions>
+              <subresults>false</subresults>
+              <responseData>false</responseData>
+              <samplerData>false</samplerData>
+              <xml>false</xml>
+              <fieldNames>true</fieldNames>
+              <responseHeaders>false</responseHeaders>
+              <requestHeaders>false</requestHeaders>
+              <responseDataOnError>false</responseDataOnError>
+              <saveAssertionResultsFailureMessage>false</saveAssertionResultsFailureMessage>
+              <assertionsResultsToSave>0</assertionsResultsToSave>
+              <bytes>true</bytes>
+              <threadCounts>true</threadCounts>
+            </value>
+          </objProp>
+          <stringProp name="filename">${__P(jmetercsv,${__P(REQUEST.log)})}</stringProp>
+        </ResultCollector>
+        <hashTree/>
+        <ResultCollector guiclass="ViewResultsFullVisualizer" testclass="ResultCollector" testname="View Results Tree" enabled="true">
+          <boolProp name="ResultCollector.error_logging">false</boolProp>
+          <objProp>
+            <name>saveConfig</name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>true</threadName>
+              <dataType>true</dataType>
+              <encoding>false</encoding>
+              <assertions>true</assertions>
+              <subresults>true</subresults>
+              <responseData>false</responseData>
+              <samplerData>false</samplerData>
+              <xml>false</xml>
+              <fieldNames>false</fieldNames>
+              <responseHeaders>false</responseHeaders>
+              <requestHeaders>false</requestHeaders>
+              <responseDataOnError>false</responseDataOnError>
+              <saveAssertionResultsFailureMessage>false</saveAssertionResultsFailureMessage>
+              <assertionsResultsToSave>0</assertionsResultsToSave>
+              <bytes>true</bytes>
+              <threadCounts>true</threadCounts>
+            </value>
+          </objProp>
+          <objProp>
+            <name></name>
+            <value class="SampleSaveConfiguration">
+              <time>true</time>
+              <latency>true</latency>
+              <timestamp>true</timestamp>
+              <success>true</success>
+              <label>true</label>
+              <code>true</code>
+              <message>true</message>
+              <threadName>true</threadName>
+              <dataType>true</dataType>
+              <encoding>false</encoding>
+              <assertions>true</assertions>
+              <subresults>true</subresults>
+              <responseData>false</responseData>
+              <samplerData>false</samplerData>
+              <xml>false</xml>
+              <fieldNames>false</fieldNames>
+              <responseHeaders>false</responseHeaders>
+              <requestHeaders>false</requestHeaders>
+              <responseDataOnError>false</responseDataOnError>
+              <saveAssertionResultsFailureMessage>false</saveAssertionResultsFailureMessage>
+              <assertionsResultsToSave>0</assertionsResultsToSave>
+              <bytes>true</bytes>
+              <threadCounts>true</threadCounts>
+            </value>
+          </objProp>
+          <stringProp name="filename"></stringProp>
+        </ResultCollector>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>
