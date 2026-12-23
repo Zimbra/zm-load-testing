@@ -1,0 +1,8 @@
+LOAD.duration=3600
+LOAD.delay=0
+LOAD.ZCOSAML.users=300
+LOAD.ZCOSAML.rampup=60
+LOAD.ZCOSAML.loopcount=-1
+LOAD.RPS.start=10
+LOAD.RPS.end=10
+LOAD.RPS.duration=3600

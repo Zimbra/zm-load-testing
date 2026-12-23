@@ -81,6 +81,7 @@
     <antcall target="generic-oauth"/>		
     <antcall target="generic-notification"/>
     <antcall target="generic-modernui"/>
+    <antcall target="generic-zco-saml"/>
   </target>
   <target name="CSP2">
     <antcall target="CSP2-zsoap"/>
@@ -357,6 +358,17 @@
               <property name="PROFILE.ZSOAP.type" value="none"/>
               <jmeterarg value="-q${basedir}/${env}"/>
               <jmeterarg value="-q${basedir}/tests/generic/modernui/load.prop"/>
+            </jmeter>
+          </target>
+	  <target name="generic-zco-saml" depends="src,logs">
+            <jmeter jmeterhome="${jmeter.home}"
+            testplan="${basedir}/tests/generic/zco/zco.jmx"
+                    jmeterlogfile="${logs}/generic-zco-saml-jmeter.log"
+                    resultlog="${logs}/generic-zco-saml-requests.csv">
+              <property name="ACCOUNTS.csv" value="${users}"/>
+              <property name="user.classpath" value="${zjmeter}"/>
+              <jmeterarg value="-q${basedir}/${env}"/>
+              <jmeterarg value="-q${basedir}/tests/generic/zco/load.prop"/>
             </jmeter>
           </target>
 	  <target name="generic-zsoap-all" depends="src,logs,generic-zsoap">
