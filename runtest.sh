@@ -36,6 +36,16 @@ done
         setsid ant CSP-imap >  CSP-imap.out 2>&1 &
       }
   else {
+       if [ "$userType" = 'generic' ]; then {
+        echo "Executing test for GENERIC customer"
+	setsid ant generic-zsoap > generic-zsoap.out 2>&1 &
+        setsid ant generic-imap > generic-imap.out 2>&1 &
+	setsid ant generic-pop > generic-pop.out 2>&1 &
+ 	setsid ant generic-eas > generic-eas.out 2>&1 &
+  	setsid ant generic-ews > generic-ews.out 2>&1 &
+  	setsid ant generic-lmtp > generic-lmtp.out 2>&1 &
+       }        		
+  else {
        if [ "$userType" = 'CSP2' ]; then {
         echo "Executing test for CSP2 customer"
         setsid ant CSP2-zsoap > CSP2-zsoap.out 2>&1 &
@@ -50,4 +60,6 @@ done
     }
     fi
   }
+  fi
+}
   fi

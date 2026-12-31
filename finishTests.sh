@@ -38,6 +38,16 @@ done
     [ ! -d BSP-zsoap.out ] && mv BSP-zsoap.out log_$(date +'%m-%d_%H-%M')
     }
   else {
+      if [ "$userType" = 'generic' ]; then {
+         for i in `ps -fx|grep jmeter |awk -F " " {'print$1'}`; do kill -9 $i; done
+         [ ! -d generic-zsoap.out ] && mv generic-zsoap.out log_$(date +'%m-%d_%H-%M')
+	 [ ! -d generic-imap.out ] && mv generic-imap.out log_$(date +'%m-%d_%H-%M')
+	 [ ! -d generic-pop.out ] && mv generic-pop.out log_$(date +'%m-%d_%H-%M')
+	 [ ! -d generic-lmtp.out ] && mv generic-lmtp.out log_$(date +'%m-%d_%H-%M')
+	 [ ! -d generic-eas.out ] && mv generic-eas.out log_$(date +'%m-%d_%H-%M')
+	 [ ! -d generic-ews.out ] && mv generic-ews.out log_$(date +'%m-%d_%H-%M')
+       }
+  else {
       if [ "$userType" = 'CSP' ]; then {
          for i in `ps -fx|grep jmeter |awk -F " " {'print$1'}`; do kill -9 $i; done
          [ ! -d CSP-imap.out ] && mv CSP-imap.out log_$(date +'%m-%d_%H-%M')
@@ -64,4 +74,5 @@ done
        fi
     }
     fi
-
+}
+  fi
