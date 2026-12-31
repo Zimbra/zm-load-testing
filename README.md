@@ -18,7 +18,8 @@ This contains zimbra jmeter load tests.
 
 * data
 
-  Contain jmx file for data generation. Take input from config/users.csv to create accounts.
+  Contains README.md and scripts for data generation. Use zmprov to create accounts on zimbra server.
+
 
 * reportGen
 
@@ -36,9 +37,9 @@ This contains zimbra jmeter load tests.
 
 1. Java Developer Kit (JDK) 7 or higher installed.
 2. Ant 1.9 or higher installed.
-3. [jmeter 3.3](https://archive.apache.org/dist/jmeter/binaries/) installed at /opt/apache-jmeter-3.3 if not modify build.xml jmeter.home appropriately.
+3. [jmeter 5.6.2](https://archive.apache.org/dist/jmeter/binaries/) installed at /opt/apache-jmeter-3.3 if not modify build.xml jmeter.home appropriately.
 4. config/env.prop is configured for the Zimbra environment to be tested.
-5. admin account exists and has password of test123 in the Zimbra environment (modify config/users.csv if other account(s) desired).
+5. admin account exists and has password in the Zimbra environment (modify config/users.csv if other account(s) desired).
 6. See src [README.md](src/README.md) for addtional requirements to generate Zimbra JMeter Java Library.
 
 ### Execution
@@ -90,7 +91,7 @@ $ sh reportGen/scripts/loadtest.sh -t <test name> -w < workspace path>
 ### Assumptions
 
 1. Java Developer Kit (JDK) 7 or higher installed.
-2. [jmeter 3.3](https://archive.apache.org/dist/jmeter/binaries/) installed.
+2. [jmeter 5.6.2](https://archive.apache.org/dist/jmeter/binaries/) installed.
 
 ### Execution
 
@@ -127,6 +128,17 @@ $ sh reportGen/scripts/loadtest.sh -t <test name> -w < workspace path>
    $ jmeter -n -q /tmp/imapbm.prop -q tests/fixed/imapbenchmarking/load.prop -t tests/fixed/imapbenchmarking/imapbenchmarking.jmx
    ```
 
-# Notes
+ 5. Core benchmarking test execution
 
-1. Apache Common Net library has a bug with proxy support and will not send DNS lookups through the proxy so host names fail but IP addresses work. See: https://issues.apache.org/jira/browse/NET-468 https://issues.apache.org/jira/browse/NET-650
+   ```
+        $ sh runtest.sh -u generic will trigger test execution.
+        After the test finishes, run sh finishTests.sh -u generic. 
+        This creates a folder named log_<date_time> & copies all
+        JMeter transaction files into it. 
+        Zip the folder and copy it to your local system. 
+        Open JMeter in GUI mode, add an Aggregate Report listener, 
+        view the results, and save them as CSV on your local system.
+   ```
+
+
+
