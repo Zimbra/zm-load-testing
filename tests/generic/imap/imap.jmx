@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.2">
+<jmeterTestPlan version="1.2" properties="3.2" jmeter="3.3 r1808647">
   <hashTree>
     <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Test Plan" enabled="true">
+      <stringProp name="TestPlan.comments"></stringProp>
       <boolProp name="TestPlan.functional_mode">false</boolProp>
       <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
       <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables" enabled="true">
         <collectionProp name="Arguments.arguments"/>
       </elementProp>
-      <boolProp name="TestPlan.tearDown_on_shutdown">false</boolProp>
+      <stringProp name="TestPlan.user_define_classpath"></stringProp>
     </TestPlan>
     <hashTree>
       <ResultCollector guiclass="SimpleDataWriter" testclass="ResultCollector" testname="Simple Data Writer" enabled="true">
@@ -145,18 +146,18 @@
       </CSVDataSet>
       <hashTree/>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="IMAP User" enabled="true">
-        <stringProp name="ThreadGroup.num_threads">${__P(LOAD.IMAP.users)}</stringProp>
-        <stringProp name="ThreadGroup.ramp_time">$(__P(LOAD.IMAP.rampup)}</stringProp>
-        <stringProp name="ThreadGroup.duration">${__P(LOAD.duration)}</stringProp>
-        <stringProp name="ThreadGroup.delay">${__P(LOAD.delay)}</stringProp>
-        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
-        <boolProp name="ThreadGroup.scheduler">true</boolProp>
         <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
         <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
-          <stringProp name="LoopController.loops">${__P(LOAD.IMAP.loopcount)}</stringProp>
           <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">${__P(LOAD.IMAP.loopcount)}</stringProp>
         </elementProp>
-        <boolProp name="ThreadGroup.delayedStart">false</boolProp>
+        <stringProp name="ThreadGroup.num_threads">${__P(LOAD.IMAP.users)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">$(__P(LOAD.IMAP.rampup)}</stringProp>
+        <longProp name="ThreadGroup.start_time">1497658914000</longProp>
+        <longProp name="ThreadGroup.end_time">1497658914000</longProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${__P(LOAD.duration)}</stringProp>
+        <stringProp name="ThreadGroup.delay">${__P(LOAD.delay)}</stringProp>
       </ThreadGroup>
       <hashTree>
         <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="START" enabled="true">
@@ -206,6 +207,8 @@ log.info(Thread.currentThread().getName()+&quot; START&quot;);
 //Capture IMAP response and include as sampler Response
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+          <stringProp name="BeanShellSampler.filename"></stringProp>
+          <stringProp name="BeanShellSampler.parameters"></stringProp>
           <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
         </BeanShellSampler>
         <hashTree/>
@@ -233,6 +236,8 @@ if (commands.size() &gt; 0) {
 if (commands.size() == 0) {
   vars.put(&quot;CONTINUE&quot;,&quot;false&quot;);
 }</stringProp>
+            <stringProp name="BeanShellSampler.filename"></stringProp>
+            <stringProp name="BeanShellSampler.parameters"></stringProp>
             <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
           </BeanShellSampler>
           <hashTree/>
@@ -251,129 +256,45 @@ if (commands.size() == 0) {
             <hashTree>
               <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="default" enabled="true">
                 <stringProp name="BeanShellSampler.query">log.info(Thread.currentThread().getName()+&quot; &quot;+vars.get(&quot;COMMAND&quot;)+&quot; not currently supported&quot;);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
-              <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="APPEND" enabled="true">
-                <stringProp name="scriptLanguage">groovy</stringProp>
-                <stringProp name="parameters"></stringProp>
-                <stringProp name="filename"></stringProp>
-                <stringProp name="cacheKey">true</stringProp>
-                <stringProp name="script">import org.apache.commons.net.imap.IMAPClient
-import java.util.concurrent.ThreadLocalRandom
+              <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="APPEND" enabled="true">
+                <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
+IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;);
+String continue_flag = &quot;true&quot;;
 
-// ── Retrieve shared IMAP client ──────────────────────────────────────────────
-// IMAPCLIENT is set by the LOGIN sampler. If LOGIN failed or was skipped,
-// ic will be null — guard here to avoid NullPointerException downstream.
-IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;)
-String continueFlagKey = &quot;CONTINUE&quot;
-String continueFlag    = &quot;true&quot;
-
-if (ic == null) {
-    log.warn(Thread.currentThread().getName() + &quot; APPEND: IMAPCLIENT is null — LOGIN may have failed or connection was not established. Skipping sampler.&quot;)
-    SampleResult.setSuccessful(false)
-    vars.put(continueFlagKey, &quot;false&quot;)
-    return
-}
-
-// ── Null-safe USER variable ──────────────────────────────────────────────────
-String user = vars.get(&quot;USER&quot;)
-if (!user || user.trim().isEmpty()) {
-    log.warn(Thread.currentThread().getName() + &quot; APPEND: USER variable is null/empty — skipping sampler&quot;)
-    SampleResult.setSuccessful(false)
-    vars.put(continueFlagKey, &quot;false&quot;)
-    return
-}
-
-// ── Read APPEND_FOLDERS (load once from imap-test.prop, cache in props) ──────
-// IMAP_APPEND_FOLDERS: cached key to avoid re-reading the file on every iteration
-String APPEND_FOLDERS_KEY = &quot;IMAP_APPEND_FOLDERS&quot;
-String foldersRaw = props.getProperty(APPEND_FOLDERS_KEY)
-
-if (foldersRaw == null) {
-    // IMAP_APPEND_TEST_PROP_PATH must be declared in imap-path.prop or load.prop — no path is hardcoded here.
-    // Required entry in imap-path.prop:  IMAP_APPEND_TEST_PROP_PATH=tests/generic/imap/imap-test.prop
-    String relPath = props.getProperty(&quot;IMAP_APPEND_TEST_PROP_PATH&quot;)
-    if (!relPath || relPath.trim().isEmpty()) {
-        log.error(Thread.currentThread().getName() + &quot; APPEND: IMAP_APPEND_TEST_PROP_PATH is not set — aborting&quot;)
-        SampleResult.setSuccessful(false)
-        vars.put(continueFlagKey, &quot;false&quot;)
-        return
-    }
-
-    String propsFilePath = props.get(&quot;user.dir&quot;) + &quot;/&quot; + relPath.trim()
-    Properties imapProps = new Properties()
-    try {
-        File propsFile = new File(propsFilePath)
-        if (propsFile.exists()) {
-            // withCloseable ensures FileInputStream is always closed (no resource leak)
-            new FileInputStream(propsFile).withCloseable { fis -&gt;
-                imapProps.load(fis)
-            }
-            log.info(Thread.currentThread().getName() + &quot; Loaded and cached imap-test.prop from: &quot; + propsFilePath)
-        } else {
-            log.error(Thread.currentThread().getName() + &quot; APPEND: imap-test.prop not found at: &quot; + propsFilePath + &quot; — check IMAP_APPEND_TEST_PROP_PATH in imap-path.prop&quot;)
-            SampleResult.setSuccessful(false)
-            vars.put(continueFlagKey, &quot;false&quot;)
-            return
-        }
-    } catch (Exception e) {
-        log.error(Thread.currentThread().getName() + &quot; APPEND: Failed to load imap-test.prop: &quot; + e.getMessage())
-        SampleResult.setSuccessful(false)
-        vars.put(continueFlagKey, &quot;false&quot;)
-        return
-    }
-
-    // APPEND_FOLDERS: comma-separated list of target folders (e.g. INBOX,Sent,Drafts).
-    // Configured in imap-test.prop. Default fallback is INBOX — set this explicitly in imap-test.prop.
-    foldersRaw = imapProps.getProperty(&quot;APPEND_FOLDERS&quot;, &quot;INBOX&quot;)
-    props.setProperty(APPEND_FOLDERS_KEY, foldersRaw)
-}
-
-// Parse folder list; randomly pick one target per iteration to distribute APPEND load
-List&lt;String&gt; folderList = foldersRaw.split(&quot;,&quot;).collect { it.trim() }.findAll { it }
-// ThreadLocalRandom: no shared state, no contention — safe under high concurrency
-String targetFolder = folderList.get(ThreadLocalRandom.current().nextInt(folderList.size()))
-vars.put(&quot;APPEND_TARGET_FOLDER&quot;, targetFolder)
-log.debug(&quot;APPEND_FOLDERS: ${foldersRaw} → selected: ${targetFolder}&quot;)
-
-// ── Build RFC 2822-compliant message (CRLF line endings required by IMAP spec) ──
-String messageBody =
-    &quot;From: ${user}\r\n&quot; +
-    &quot;To: ${user}\r\n&quot;   +
-    &quot;Subject: Testing\r\n\r\n&quot; +
-    &quot;This is a test of IMAP append.\r\n&quot;
-
-// ── Execute IMAP APPEND ───────────────────────────────────────────────────────
-// ic.append(folder, flags, date, messageBody) — flags and date are null (server defaults)
 try {
-    log.debug(Thread.currentThread().getName() + &quot; APPEND → folder: ${targetFolder}&quot;)
-    ic.append(targetFolder, null, null, messageBody)
+  log.info(Thread.currentThread().getName()+&quot; APPEND&quot;);
+  ic.append(&quot;INBOX&quot;,null,null,&quot;From: &quot;+vars.get(&quot;USER&quot;)+
+                              &quot;\nTo: &quot;+vars.get(&quot;USER&quot;)+
+                              &quot;\nSubject: Testing\n\nThis is a test of IMAP append.\n&quot;);
+  //log.info(&quot;Command response is: &quot; + ic.getReplyString());                            
 } catch (Exception e) {
-    SampleResult.setSuccessful(false)
-    // If the connection dropped, stop further IMAP commands in this iteration
-    if (e.getMessage()?.contains(&quot;Connection closed without indication&quot;)) {
-        continueFlag = &quot;false&quot;
-    }
-    log.info(Thread.currentThread().getName() + &quot; APPEND [${targetFolder}] EXCEPTION: ${e.getMessage()}&quot;)
+  SampleResult.setSuccessful(false);
+  if (e.getMessage().contains(&quot;Connection closed without indication&quot;)){
+  continue_flag = &quot;false&quot;;
+  }
+
+  IsSuccess=false; 
+  log.info(Thread.currentThread().getName()+&quot; APPEND: &quot;+e);
 }
 
-// ── Validate server response ──────────────────────────────────────────────────
-// A successful APPEND returns a tagged OK response containing &quot;APPEND completed&quot;
-String reply = ic.getReplyString() ?: &quot;&quot;
-if (reply.contains(&quot;OK&quot;) &amp;&amp; reply.contains(&quot;APPEND completed&quot;)) {
-    log.debug(Thread.currentThread().getName() + &quot; APPEND [${targetFolder}] OK&quot;)
-} else {
-    SampleResult.setSuccessful(false)
-    log.info(Thread.currentThread().getName() + &quot; APPEND [${targetFolder}] FAILED response: ${reply}&quot;)
+if (!(ic.getReplyString().contains(&quot;OK&quot;) &amp;&amp; ic.getReplyString().contains(&quot;APPEND completed&quot;))) {
+  SampleResult.setSuccessful(false);
+  IsSuccess=false; 
+  log.info(&quot;Command response is: &quot; + ic.getReplyString());
 }
 
-// ── Propagate state ───────────────────────────────────────────────────────────
-// CONTINUE flag controls whether subsequent IMAP samplers in this thread should proceed
-vars.put(continueFlagKey, continueFlag)
-SampleResult.setResponseData(reply, &quot;UTF-8&quot;)
-SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)</stringProp>
-              </JSR223Sampler>
+vars.put(&quot;CONTINUE&quot;,continue_flag);
+SampleResult.setResponseData(ic.getReplyString());
+SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
+                <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
+              </BeanShellSampler>
               <hashTree/>
               <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="APPEND_FOLDER" enabled="true">
                 <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
@@ -405,170 +326,44 @@ if (!(ic.getReplyString().contains(&quot;OK&quot;) &amp;&amp; ic.getReplyString(
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
-              <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="CAPABILITY" enabled="true">
-                <stringProp name="scriptLanguage">groovy</stringProp>
-                <stringProp name="parameters"></stringProp>
-                <stringProp name="filename"></stringProp>
-                <stringProp name="cacheKey">true</stringProp>
-                <stringProp name="script">import org.apache.commons.net.imap.IMAPClient
-
-// ─── 1. Retrieve IMAP client from JMeter variables ───
-IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;)
-
-// ─── 2. Null-safety + connection-state check ───
-if (ic == null) {
-    SampleResult.setSuccessful(false)
-    SampleResult.setResponseCode(&quot;599&quot;)
-    SampleResult.setResponseMessage(&quot;IMAPCLIENT is null — LOGIN may have failed&quot;)
-    SampleResult.setResponseData(&quot;ERROR: IMAPCLIENT not available&quot;, &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-    vars.put(&quot;CONTINUE&quot;, &quot;false&quot;)
-    vars.put(&quot;CAPABILITY_LATENCY_NS&quot;, &quot;0&quot;)
-    vars.put(&quot;CAPABILITY_LATENCY_MS&quot;, &quot;0&quot;)
-    return
-}
-
-if (!ic.isConnected()) {
-    SampleResult.setSuccessful(false)
-    SampleResult.setResponseCode(&quot;598&quot;)
-    SampleResult.setResponseMessage(&quot;IMAPCLIENT socket is not connected — session may have been dropped&quot;)
-    SampleResult.setResponseData(&quot;ERROR: Socket closed or not connected&quot;, &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-    vars.put(&quot;CONTINUE&quot;, &quot;false&quot;)
-    vars.put(&quot;CAPABILITY_LATENCY_NS&quot;, &quot;0&quot;)
-    vars.put(&quot;CAPABILITY_LATENCY_MS&quot;, &quot;0&quot;)
-    return
-}
-
-// ─── 3. Clear stale CAP_ flags from previous iteration ───
-// Driven by property file — no hardcoded keys
-String extPropRaw = props.get(&quot;imap.capability.extensions&quot;) ?: &quot;&quot;
-if (!extPropRaw.trim().isEmpty()) {
-    extPropRaw.split(&quot;,&quot;).each { entry -&gt;
-        String[] parts = entry.trim().split(&quot;:&quot;, 2)
-        if (parts.length == 2) {
-            vars.put(&quot;CAP_${parts[1].trim()}&quot;, &quot;false&quot;)
-        }
-    }
-} else {
-    log.warn(&quot;${Thread.currentThread().name} CAPABILITY: imap.capability.extensions not defined in property file&quot;)
-}
-
-// ─── 4. Execute CAPABILITY command with nano-timing ───
-long startNano = System.nanoTime()
-long elapsedNano = 0L
-String reply = null
+              <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="CAPABILITY" enabled="true">
+                <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
+IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;);
+String continue_flag = &quot;true&quot;;
 
 try {
-    log.debug(&quot;${Thread.currentThread().name} CAPABILITY - executing&quot;)
-    boolean sent = ic.capability()
-    elapsedNano = System.nanoTime() - startNano  // Stop timer immediately after command
-
-    // Fetch reply string after timing to avoid including network read in latency
-    reply = ic.getReplyString()?.trim()
-
-    if (!sent) {
-        SampleResult.setSuccessful(false)
-        SampleResult.setResponseCode(&quot;503&quot;)
-        SampleResult.setResponseMessage(&quot;CAPABILITY command rejected by server (returned false)&quot;)
-        SampleResult.setResponseData(reply ?: &quot;no reply&quot;, &quot;UTF-8&quot;)
-        SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-        vars.put(&quot;CONTINUE&quot;, &quot;false&quot;)
-        vars.put(&quot;CAPABILITY_LATENCY_NS&quot;, String.valueOf(elapsedNano))
-        vars.put(&quot;CAPABILITY_LATENCY_MS&quot;, String.valueOf(elapsedNano / 1_000_000))
-        log.warn(&quot;${Thread.currentThread().name} CAPABILITY rejected — reply: ${reply}&quot;)
-        return
-    }
-
+  log.info(Thread.currentThread().getName()+&quot; CAPABILITY&quot;);
+  ic.capability();
+  //log.info(&quot;Command response is: &quot; + ic.getReplyString());
 } catch (Exception e) {
-    elapsedNano = System.nanoTime() - startNano
-    String errMsg = e.message ?: e.getClass().simpleName
-
-    SampleResult.setSuccessful(false)
-    SampleResult.setResponseCode(&quot;500&quot;)
-    SampleResult.setResponseMessage(&quot;CAPABILITY exception: ${errMsg}&quot;)
-    SampleResult.setResponseData(&quot;Exception: ${e.toString()}&quot;, &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-    vars.put(&quot;CAPABILITY_LATENCY_NS&quot;, String.valueOf(elapsedNano))
-    vars.put(&quot;CAPABILITY_LATENCY_MS&quot;, String.valueOf(elapsedNano / 1_000_000))
-
-    if (errMsg?.contains(&quot;Connection closed without indication&quot;) ||
-        errMsg?.contains(&quot;Connection reset&quot;) ||
-        errMsg?.contains(&quot;Broken pipe&quot;) ||
-        errMsg?.contains(&quot;Socket closed&quot;)) {
-        vars.put(&quot;CONTINUE&quot;, &quot;false&quot;)
-        log.warn(&quot;${Thread.currentThread().name} CAPABILITY: Connection dropped — stopping flow. Error: ${errMsg}&quot;)
-    } else {
-        vars.put(&quot;CONTINUE&quot;, &quot;true&quot;)
-        log.warn(&quot;${Thread.currentThread().name} CAPABILITY exception (non-fatal): ${errMsg}&quot;)
-    }
-    return
+  SampleResult.setSuccessful(false);
+  if (e.getMessage().contains(&quot;Connection closed without indication&quot;)){
+  continue_flag = &quot;false&quot;;
+  }
+  
+  IsSuccess=false; 
+  log.info(Thread.currentThread().getName()+&quot; CAPABILITY: &quot;+e);
 }
 
-// ─── 5. Validate response ───
-if (reply?.toUpperCase()?.contains(&quot;OK CAPABILITY&quot;)) {
-    SampleResult.setSuccessful(true)
-    SampleResult.setResponseCode(&quot;200&quot;)
-    SampleResult.setResponseMessage(&quot;CAPABILITY completed successfully&quot;)
-
-    // ─── 6. Parse and store CAPABILITY extensions for downstream samplers ───
-    // Extensions are read from imap.capability.extensions in imap-test.prop
-    // Format: EXTENSION:VAR_KEY,EXTENSION:VAR_KEY,...
-    // TOKEN-SET approach: split the capability line into whitespace-delimited tokens
-    // and check for exact token membership. This prevents substring false-positives
-    // where &quot;ID&quot; would match inside &quot;IDLE&quot; or &quot;UIDPLUS&quot; with a simple contains() check.
-    // e.g., &quot;* CAPABILITY IMAP4rev1 IDLE UIDPLUS MOVE&quot; → tokens = [IMAP4REV1, IDLE, UIDPLUS, MOVE]
-    //       contains(&quot;ID&quot;) → TRUE (wrong) | tokenSet.contains(&quot;ID&quot;) → FALSE (correct)
-
-    String extProp = props.get(&quot;imap.capability.extensions&quot;) ?: &quot;&quot;
-
-    if (extProp.trim().isEmpty()) {
-        log.warn(&quot;${Thread.currentThread().name} imap.capability.extensions not defined — skipping capability parsing&quot;)
-    } else {
-        // Build token set from the untagged CAPABILITY line only
-        // e.g., &quot;* CAPABILITY IMAP4rev1 IDLE UIDPLUS ID MOVE\r\nAAA1 OK CAPABILITY completed&quot;
-        // Extract the untagged line starting with &quot;* CAPABILITY&quot;
-        String capLine = reply.toUpperCase()
-                              .split(&quot;\r\n|\n&quot;)
-                              .find { it.startsWith(&quot;* CAPABILITY&quot;) } ?: &quot;&quot;
-
-        // Split into whitespace-delimited tokens and load into a Set for O(1) exact lookup
-        Set&lt;String&gt; tokenSet = capLine.trim().split(&quot;\\s+&quot;).toList().toSet()
-
-        extProp.split(&quot;,&quot;).each { entry -&gt;
-            String[] parts = entry.trim().split(&quot;:&quot;, 2)
-            if (parts.length == 2) {
-                String ext    = parts[0].trim().toUpperCase()
-                String varKey = parts[1].trim()
-
-                // Exact token match — avoids &quot;ID&quot; matching inside &quot;IDLE&quot; or &quot;UIDPLUS&quot;
-                boolean supported = tokenSet.contains(ext)
-                vars.put(&quot;CAP_${varKey}&quot;, supported ? &quot;true&quot; : &quot;false&quot;)
-                if (supported) log.debug(&quot;${Thread.currentThread().name} Server supports: ${ext}&quot;)
-            } else {
-                log.warn(&quot;${Thread.currentThread().name} Skipping malformed capability entry: &apos;${entry}&apos; — expected format EXTENSION:VAR_KEY&quot;)
-            }
-        }
-    }
-
-} else {
-    SampleResult.setSuccessful(false)
-    SampleResult.setResponseCode(&quot;400&quot;)
-    SampleResult.setResponseMessage(&quot;CAPABILITY unexpected reply&quot;)
-    vars.put(&quot;CONTINUE&quot;, &quot;false&quot;)
-    log.warn(&quot;${Thread.currentThread().name} CAPABILITY unexpected reply: ${reply}&quot;)
+if (!ic.getReplyString().contains(&quot;OK CAPABILITY completed&quot;)) {
+  SampleResult.setSuccessful(false);
+  IsSuccess=false; 
+  log.info(&quot;Command response is: &quot; + ic.getReplyString());
 }
 
-// ─── 7. Store latency and response data ───
-vars.put(&quot;CONTINUE&quot;, vars.get(&quot;CONTINUE&quot;) ?: &quot;true&quot;)
-vars.put(&quot;CAPABILITY_LATENCY_NS&quot;, String.valueOf(elapsedNano))
-vars.put(&quot;CAPABILITY_LATENCY_MS&quot;, String.valueOf(elapsedNano / 1_000_000))
-SampleResult.setResponseData(reply ?: &quot;null response&quot;, &quot;UTF-8&quot;)
-SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)</stringProp>
-              </JSR223Sampler>
+vars.put(&quot;CONTINUE&quot;,continue_flag);
+//log.info(&quot;Continue variable value is: &quot; +vars.get(&quot;CONTINUE&quot;));
+SampleResult.setResponseData(ic.getReplyString());
+SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
+                <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
+              </BeanShellSampler>
               <hashTree/>
               <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="CHECK" enabled="true">
                 <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
@@ -598,6 +393,8 @@ if (!ic.getReplyString().contains(&quot;OK CHECK completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -629,6 +426,8 @@ if (!ic.getReplyString().contains(&quot;OK CLOSE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -662,6 +461,8 @@ if (!(ic.getReplyString().contains(&quot;OK&quot;) &amp;&amp; ic.getReplyString(
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -693,6 +494,8 @@ if (!ic.getReplyString().contains(&quot;OK CREATE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -724,6 +527,8 @@ if (!ic.getReplyString().contains(&quot;OK DELETE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -755,6 +560,8 @@ if (!(ic.getReplyString().contains(&quot;OK ENABLE completed&quot;))) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -786,6 +593,8 @@ if (!(ic.getReplyString().contains(&quot;OK&quot;) &amp;&amp; ic.getReplyString(
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -817,6 +626,8 @@ if (!ic.getReplyString().contains(&quot;OK EXPUNGE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -859,6 +670,8 @@ if (!ic.getReplyString().contains(&quot;OK FETCH completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -890,6 +703,8 @@ if (!(ic.getReplyString().contains(&quot;OK GETACL completed&quot;))) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -921,6 +736,8 @@ if (!(ic.getReplyString().contains(&quot;OK GETACL completed&quot;))) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -952,6 +769,8 @@ if (!(ic.getReplyString().contains(&quot;OK GETQUOTAROOT completed&quot;))) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -983,136 +802,43 @@ if (!(ic.getReplyString().contains(&quot;OK GETQUOTAROOT completed&quot;))) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
-              <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="ID" enabled="true">
-                <stringProp name="scriptLanguage">groovy</stringProp>
-                <stringProp name="parameters"></stringProp>
-                <stringProp name="filename"></stringProp>
-                <stringProp name="cacheKey">true</stringProp>
-                <stringProp name="script">import org.apache.commons.net.imap.IMAPClient
-import java.util.regex.Pattern
-import java.util.regex.Matcher
-
-IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;) as IMAPClient
-String continueFlag = vars.get(&quot;CONTINUE&quot;) ?: &quot;true&quot;
-String idStatus = &quot;FAILED&quot;
-
-// Hardcoded constant — same value every iteration
-final String ID_NAME = &quot;Zimbra&quot;
-
-// Guard: Skip if previous sampler already set CONTINUE=false
-if (!continueFlag.equals(&quot;true&quot;)) {
-    SampleResult.setSuccessful(false)
-    SampleResult.setResponseData(&quot;Skipped - CONTINUE is false from prior step&quot;, &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-    vars.put(&quot;CONTINUE&quot;, &quot;false&quot;)
-    vars.put(&quot;ID_STATUS&quot;, idStatus)
-    return
-}
-
-String fullResponse = &quot;&quot;
+              <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="ID" enabled="true">
+                <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
+IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;);
+String continue_flag = &quot;true&quot;;
 
 try {
-    log.info(Thread.currentThread().getName() + &quot; ID&quot;)
-
-    // Step 1: Send ID NIL to get server identity
-    ic.sendCommand(&quot;ID&quot;, &quot;NIL&quot;)
-    String serverReply = ic.getReplyString()
-    fullResponse = serverReply ?: &quot;&quot;
-    log.debug(Thread.currentThread().getName() + &quot; Server ID response: &quot; + serverReply)
-
-    // Step 1b: Validate that ID NIL succeeded
-    // Match &quot;OK ID&quot; for the actual IMAP tagged response (e.g., &quot;AAAB OK ID completed&quot;)
-    if (serverReply == null || !serverReply.contains(&quot;OK ID&quot;)) {
-        SampleResult.setSuccessful(false)
-        SampleResult.setResponseData(&quot;ID NIL failed or returned partial response: &quot; + serverReply, &quot;UTF-8&quot;)
-        SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-        vars.put(&quot;CONTINUE&quot;, &quot;false&quot;)
-        vars.put(&quot;ID_STATUS&quot;, idStatus)
-        return
-    }
-
-    // Step 2: Parse server response — Pattern compiled ONCE
-    String idVersion = &quot;&quot;
-    String idRelease = &quot;&quot;
-    String idServer  = &quot;&quot;
-
-    Pattern p = Pattern.compile(&quot;\&quot;([^\&quot;]+)\&quot;\\s+\&quot;([^\&quot;]+)\&quot;&quot;)
-    Matcher m = p.matcher(serverReply)
-
-    while (m.find()) {
-        String key   = m.group(1)
-        String value = m.group(2)
-        switch (key) {
-            case &quot;VERSION&quot;: idVersion = value; break
-            case &quot;RELEASE&quot;: idRelease = value; break
-            case &quot;SERVER&quot;:  idServer  = value; break
-        }
-    }
-
-    // Step 3: USER from CSV variable — with null check
-    String idUser = vars.get(&quot;USER&quot;)
-    if (idUser == null || idUser.trim().isEmpty()) {
-        SampleResult.setSuccessful(false)
-        SampleResult.setResponseData(&quot;USER variable is null or empty - check CSV Data Set Config.&quot;, &quot;UTF-8&quot;)
-        SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-        vars.put(&quot;CONTINUE&quot;, &quot;false&quot;)
-        vars.put(&quot;ID_STATUS&quot;, idStatus)
-        return
-    }
-
-    // Step 4: Build ID command — NAME is always &quot;Zimbra&quot;, rest are dynamic from server
-    String idString = &quot;(\&quot;NAME\&quot; \&quot;&quot; + ID_NAME + &quot;\&quot;&quot; +
-        &quot; \&quot;VERSION\&quot; \&quot;&quot; + idVersion + &quot;\&quot;&quot; +
-        &quot; \&quot;RELEASE\&quot; \&quot;&quot; + idRelease + &quot;\&quot;&quot; +
-        &quot; \&quot;USER\&quot; \&quot;&quot; + idUser + &quot;\&quot;&quot; +
-        &quot; \&quot;SERVER\&quot; \&quot;&quot; + idServer + &quot;\&quot;)&quot;
-
-    log.debug(Thread.currentThread().getName() + &quot; ID command: ID &quot; + idString)
-    ic.sendCommand(&quot;ID&quot;, idString)
-
-    String clientIdReply = ic.getReplyString()
-    fullResponse = fullResponse + &quot;\n---CLIENT ID---\n&quot; + clientIdReply
-
-    // Step 5: Validate client ID response
-    // Match &quot;OK ID&quot; for the actual IMAP tagged response pattern
-    if (clientIdReply == null || !clientIdReply.contains(&quot;OK ID&quot;)) {
-        SampleResult.setSuccessful(false)
-        log.info(Thread.currentThread().getName() + &quot; ID command failed. Response: &quot; + clientIdReply)
-    } else {
-        idStatus = &quot;SUCCESS&quot;
-        log.info(Thread.currentThread().getName() + &quot; ID completed successfully&quot;)
-    }
-
-    // Store parsed server values for downstream samplers
-    vars.put(&quot;SERVER_VERSION&quot;, idVersion)
-    vars.put(&quot;SERVER_RELEASE&quot;, idRelease)
-    vars.put(&quot;SERVER_ID&quot;, idServer)
-
-    // Print output format to log for verification
-    log.info(Thread.currentThread().getName() + &quot; ID Output =&gt; NAME: &quot; + ID_NAME +
-        &quot; | VERSION: &quot; + idVersion +
-        &quot; | RELEASE: &quot; + idRelease +
-        &quot; | USER: &quot; + idUser +
-        &quot; | SERVER: &quot; + idServer +
-        &quot; | STATUS: &quot; + idStatus)
-
+  log.info(Thread.currentThread().getName()+&quot; ID&quot;);
+  ic.sendCommand(&quot;ID&quot;,&quot;(\&quot;JMeter\&quot; \&quot;BeanShell\&quot; \&quot;Commons-Net\&quot; \&quot;Testing\&quot;)&quot;);
+  //log.info(&quot;Command response is: &quot; + ic.getReplyString());
 } catch (Exception e) {
-    SampleResult.setSuccessful(false)
-    if (e.getMessage() != null &amp;&amp; e.getMessage().contains(&quot;Connection closed without indication&quot;)) {
-        continueFlag = &quot;false&quot;
-    }
-    log.info(Thread.currentThread().getName() + &quot; ID Exception: &quot; + e.getMessage())
-    fullResponse = fullResponse + &quot;\nEXCEPTION: &quot; + e.getMessage()
+  SampleResult.setSuccessful(false);
+  if (e.getMessage().contains(&quot;Connection closed without indication&quot;)){
+  continue_flag = &quot;false&quot;;
+  }
+  
+  IsSuccess=false; 
+  log.info(Thread.currentThread().getName()+&quot; ID: &quot;+e);
 }
 
-vars.put(&quot;CONTINUE&quot;, continueFlag)
-vars.put(&quot;ID_STATUS&quot;, idStatus)
-SampleResult.setResponseData(fullResponse, &quot;UTF-8&quot;)
-SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)</stringProp>
-              </JSR223Sampler>
+if (!ic.getReplyString().contains(&quot;OK ID completed&quot;)) {
+  SampleResult.setSuccessful(false);
+  IsSuccess=false;
+  log.info(&quot;Command response is: &quot; + ic.getReplyString());
+}
+
+vars.put(&quot;CONTINUE&quot;,continue_flag);
+SampleResult.setResponseData(ic.getReplyString());
+SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
+                <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
+              </BeanShellSampler>
               <hashTree/>
               <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="IDLE" enabled="true">
                 <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
@@ -1145,116 +871,60 @@ if (!ic.getReplyString().contains(&quot;OK IDLE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
-              <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="LIST" enabled="true">
-                <stringProp name="scriptLanguage">groovy</stringProp>
-                <stringProp name="parameters"></stringProp>
-                <stringProp name="filename"></stringProp>
-                <stringProp name="cacheKey">true</stringProp>
-                <stringProp name="script">import org.apache.commons.net.imap.IMAPClient
-import java.util.regex.Matcher
-import java.util.regex.Pattern
-
-IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;) as IMAPClient
-String continueFlag = vars.get(&quot;CONTINUE&quot;) ?: &quot;true&quot;
-String listStatus = &quot;FAILED&quot;
-
-// Guard: Skip if previous sampler already set CONTINUE=false
-if (!continueFlag.equals(&quot;true&quot;)) {
-    SampleResult.setSuccessful(false)
-    SampleResult.setResponseData(&quot;Skipped - CONTINUE is false from prior step&quot;, &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-    vars.put(&quot;CONTINUE&quot;, &quot;false&quot;)
-    vars.put(&quot;LIST_STATUS&quot;, listStatus)
-    vars.putObject(&quot;MAILBOXES&quot;, new ArrayList&lt;String&gt;())
-    vars.put(&quot;MAILBOXES_COUNT&quot;, &quot;0&quot;)
-    return
-}
+              <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="LIST" enabled="true">
+                <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;);
+String continue_flag = &quot;true&quot;;
 
 try {
-    log.info(Thread.currentThread().getName() + &quot; LIST&quot;)
-    ic.list(&quot;\&quot;\&quot;&quot;, &quot;\&quot;*\&quot;&quot;)
-    listStatus = &quot;SUCCESS&quot;
+  log.info(Thread.currentThread().getName()+&quot; LIST&quot;);
+  ic.list(&quot;\&quot;\&quot;&quot;,&quot;\&quot;*\&quot;&quot;);
+  //log.info(&quot;Command response is: &quot; + ic.getReplyString());
 } catch (Exception e) {
-    SampleResult.setSuccessful(false)
-    if (e.getMessage() != null &amp;&amp; e.getMessage().contains(&quot;Connection closed without indication&quot;)) {
-        continueFlag = &quot;false&quot;
-    }
-    log.info(Thread.currentThread().getName() + &quot; LIST Exception: &quot; + e.getMessage())
+  SampleResult.setSuccessful(false);
+  if (e.getMessage().contains(&quot;Connection closed without indication&quot;)){
+  continue_flag = &quot;false&quot;;
+  }
+  
+  IsSuccess=false;
+  log.info(Thread.currentThread().getName()+&quot; LIST: &quot;+e);
 }
 
-// Only parse if LIST command succeeded
-if (continueFlag.equals(&quot;true&quot;) &amp;&amp; listStatus.equals(&quot;SUCCESS&quot;)) {
+// store the response mailboxes for posible use in other commands
+// available in the jmeter variable MAILBOXES
+//ArrayList mailboxes = new ArrayList();
+//String[] lines = icw.toString().split(&quot;\\r?\\n&quot;);
+//for (String s: lines) {
+//	// * LIST (\HasNoChildren \Drafts) &quot;/&quot; &quot;Drafts&quot;
+//	Pattern p = Pattern.compile(&quot;\\* LIST \\(([^\\)]+)\\) \&quot;([^\&quot;]+)\&quot; \&quot;([^\&quot;]+)\&quot;&quot;);
+//	Matcher m = p.matcher(s);
+//     while (m.find()) {
+//	  //log.info(m.group(2)+m.group(3));
+//	  mailboxes.add(m.group(2)+m.group(3));
+//     }
+//}
+//vars.putObject(&quot;MAILBOXES&quot;,mailboxes);
 
-    String replyString = ic.getReplyString()
-
-    // FIX #1: NPE guard — handle null replyString (race/timeout edge case)
-    if (replyString == null) {
-        SampleResult.setSuccessful(false)
-        listStatus = &quot;FAILED&quot;
-        vars.putObject(&quot;MAILBOXES&quot;, new ArrayList&lt;String&gt;())
-        vars.put(&quot;MAILBOXES_COUNT&quot;, &quot;0&quot;)
-        vars.put(&quot;LIST_STATUS&quot;, listStatus)
-        vars.put(&quot;CONTINUE&quot;, continueFlag)
-        SampleResult.setResponseData(&quot;LIST replyString is null - possible race/timeout&quot;, &quot;UTF-8&quot;)
-        SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-        log.info(Thread.currentThread().getName() + &quot; LIST Output =&gt; FOLDERS: 0 | STATUS: FAILED (null reply)&quot;)
-        return
-    }
-
-    // Pattern compiled ONCE outside the loop
-    Pattern p = Pattern.compile(&quot;\\* LIST \\([^)]*\\) \&quot;/\&quot; \&quot;?([^\&quot;\\r\\n]+)\&quot;?&quot;)
-
-    ArrayList&lt;String&gt; mailboxes = new ArrayList&lt;String&gt;()
-    String[] lines = replyString.split(&quot;\\r?\\n&quot;)
-
-    for (String s : lines) {
-        Matcher m = p.matcher(s)
-        while (m.find()) {
-            String folderName = m.group(1).trim()
-            mailboxes.add(folderName)
-            log.debug(Thread.currentThread().getName() + &quot; LIST folder found: &quot; + folderName)
-        }
-    }
-
-    // Store mailboxes list for dynamic use in other samplers
-    vars.putObject(&quot;MAILBOXES&quot;, mailboxes)
-    vars.put(&quot;MAILBOXES_COUNT&quot;, String.valueOf(mailboxes.size()))
-
-    // Validate response
-    if (!replyString.contains(&quot;OK LIST completed&quot;)) {
-        SampleResult.setSuccessful(false)
-        listStatus = &quot;FAILED&quot;
-        log.info(Thread.currentThread().getName() + &quot; LIST command failed. Response: &quot; + replyString)
-    } else {
-        log.info(Thread.currentThread().getName() + &quot; LIST total folders: &quot; + mailboxes.size())
-    }
-
-    // FIX #2: Full folder names at DEBUG only — prevents log flooding at scale
-    log.debug(Thread.currentThread().getName() + &quot; LIST folder names: &quot; + mailboxes.toString())
-
-    // Summary at INFO — count + status only (safe for hundreds of threads)
-    log.info(Thread.currentThread().getName() + &quot; LIST Output =&gt; FOLDERS: &quot; + mailboxes.size() +
-        &quot; | STATUS: &quot; + listStatus)
-
-    SampleResult.setResponseData(replyString, &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-
-} else {
-    // When LIST fails, store empty list and mark status explicitly
-    vars.putObject(&quot;MAILBOXES&quot;, new ArrayList&lt;String&gt;())
-    vars.put(&quot;MAILBOXES_COUNT&quot;, &quot;0&quot;)
-    SampleResult.setResponseData(&quot;LIST command skipped or failed&quot;, &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-
-    log.info(Thread.currentThread().getName() + &quot; LIST Output =&gt; FOLDERS: 0 | STATUS: &quot; + listStatus)
+if (!ic.getReplyString().contains(&quot;OK LIST completed&quot;)) {
+  SampleResult.setSuccessful(false);
+  IsSuccess=false;
+  log.info(&quot;Command response is: &quot; + ic.getReplyString()); 
 }
 
-vars.put(&quot;LIST_STATUS&quot;, listStatus)
-vars.put(&quot;CONTINUE&quot;, continueFlag)</stringProp>
-              </JSR223Sampler>
+vars.put(&quot;CONTINUE&quot;,continue_flag);
+SampleResult.setResponseData(ic.getReplyString());
+SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
+                <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
+              </BeanShellSampler>
               <hashTree/>
               <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="LOGIN" enabled="true">
                 <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
@@ -1282,6 +952,8 @@ if (!(ic.getReplyString().contains(&quot;OK&quot;) &amp;&amp; ic.getReplyString(
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1319,6 +991,8 @@ if (logout_error == &quot;true&quot;){
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1350,6 +1024,8 @@ if (!ic.getReplyString().contains(&quot;OK LSUB completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1381,6 +1057,8 @@ if (!(ic.getReplyString().contains(&quot;OK MYRIGHTS completed&quot;))) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1412,6 +1090,8 @@ if (!ic.getReplyString().contains(&quot;OK NAMESPACE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1443,6 +1123,8 @@ if (!ic.getReplyString().contains(&quot;OK NOOP completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1474,6 +1156,8 @@ if (!ic.getReplyString().contains(&quot;OK RENAME completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1528,6 +1212,8 @@ if (!ic.getReplyString().contains(&quot;OK SEARCH completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1561,6 +1247,8 @@ if (!ic.getReplyString().contains(&quot;OK SEARCH completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1590,6 +1278,8 @@ if (!(ic.getReplyString().contains(&quot;OK&quot;) &amp;&amp; ic.getReplyString(
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1619,6 +1309,8 @@ if (!(ic.getReplyString().contains(&quot;OK&quot;) &amp;&amp; ic.getReplyString(
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1650,6 +1342,8 @@ if (!ic.getReplyString().contains(&quot;OK STATUS completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1681,6 +1375,8 @@ if (!ic.getReplyString().contains(&quot;OK STATUS completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1714,6 +1410,8 @@ if (!ic.getReplyString().contains(&quot;OK STORE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1745,6 +1443,8 @@ if (!ic.getReplyString().contains(&quot;OK SUBSCRIBE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1776,6 +1476,8 @@ if (!ic.getReplyString().contains(&quot;OK SUBSCRIBE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1817,6 +1519,8 @@ if (!(ic.getReplyString().contains(&quot;OK&quot;) &amp;&amp; ic.getReplyString(
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -1892,117 +1596,54 @@ if (!(expungeCmdResponse.contains(&quot;OK UID EXPUNGE completed&quot;) &amp;&am
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
-              <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="UID FETCH" enabled="true">
-                <stringProp name="scriptLanguage">groovy</stringProp>
-                <stringProp name="parameters"></stringProp>
-                <stringProp name="filename"></stringProp>
-                <stringProp name="cacheKey">true</stringProp>
-                <stringProp name="script">import org.apache.commons.net.imap.IMAPClient
-import java.util.concurrent.ThreadLocalRandom
+              <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="UID FETCH" enabled="true">
+                <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
+IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;);
+String continue_flag = &quot;true&quot;;
 
-IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;)
-String continueFlag = &quot;true&quot;
-
-// Use MSGUID from UID SEARCH if available
-ArrayList msguid = vars.getObject(&quot;MSGUID&quot;)
-String uid = &quot;1&quot;
+// use MSGUID from uid search if done
+ArrayList msguid = vars.getObject(&quot;MSGUID&quot;);
+String i = &quot;1&quot;;
 if (msguid != null &amp;&amp; msguid.size() &gt; 0) {
-    int x = ThreadLocalRandom.current().nextInt(msguid.size())
-    uid = msguid.get(x)
+  Random r = new Random();
+  Integer x = r.nextInt(msguid.size());
+  //log.info(&quot;Random Index: &quot;+x+&quot; Value: &quot;+msguid.get(x));
+  i = msguid.get(x);
 }
 
 try {
-    // 1. UID FETCH — Headers (From, To, Subject, Date, Message-ID, CC, BCC, Reply-To)
-    log.info(&quot;${Thread.currentThread().getName()} UID FETCH HEADERS for UID: ${uid}&quot;)
-    ic.uid(&quot;FETCH&quot;, &quot;${uid} BODY[HEADER.FIELDS (FROM TO SUBJECT DATE MESSAGE-ID CC BCC REPLY-TO)]&quot;)
-    String headerResponse = ic.getReplyString()
-    log.info(&quot;${Thread.currentThread().getName()} HEADER Response: ${headerResponse}&quot;)
-
-    if (!headerResponse.contains(&quot;OK&quot;)) {
-        SampleResult.setSuccessful(false)
-        continueFlag = &quot;false&quot;
-        log.error(&quot;UID FETCH HEADERS failed: ${headerResponse}&quot;)
-    }
-    vars.put(&quot;FETCH_HEADERS&quot;, headerResponse)
-
-    // 2. UID FETCH — Flags (\Seen, \Flagged, \Answered, etc.)
-    if (&quot;true&quot;.equals(continueFlag)) {
-        log.info(&quot;${Thread.currentThread().getName()} UID FETCH FLAGS for UID: ${uid}&quot;)
-        ic.uid(&quot;FETCH&quot;, &quot;${uid} FLAGS&quot;)
-        String flagsResponse = ic.getReplyString()
-        log.info(&quot;${Thread.currentThread().getName()} FLAGS Response: ${flagsResponse}&quot;)
-
-        if (!flagsResponse.contains(&quot;OK&quot;)) {
-            SampleResult.setSuccessful(false)
-            continueFlag = &quot;false&quot;
-            log.error(&quot;UID FETCH FLAGS failed: ${flagsResponse}&quot;)
-        }
-        vars.put(&quot;FETCH_FLAGS&quot;, flagsResponse)
-    }
-
-    // 3. UID FETCH — Body Structure (MIME parts, content types, sizes)
-    if (&quot;true&quot;.equals(continueFlag)) {
-        log.info(&quot;${Thread.currentThread().getName()} UID FETCH BODYSTRUCTURE for UID: ${uid}&quot;)
-        ic.uid(&quot;FETCH&quot;, &quot;${uid} BODYSTRUCTURE&quot;)
-        String bodyStructResponse = ic.getReplyString()
-        log.info(&quot;${Thread.currentThread().getName()} BODYSTRUCTURE Response: ${bodyStructResponse}&quot;)
-
-        if (!bodyStructResponse.contains(&quot;OK&quot;)) {
-            SampleResult.setSuccessful(false)
-            continueFlag = &quot;false&quot;
-            log.error(&quot;UID FETCH BODYSTRUCTURE failed: ${bodyStructResponse}&quot;)
-        }
-        vars.put(&quot;FETCH_BODYSTRUCTURE&quot;, bodyStructResponse)
-    }
-
-    // 4. UID FETCH — Body Text
-    if (&quot;true&quot;.equals(continueFlag)) {
-        log.info(&quot;${Thread.currentThread().getName()} UID FETCH BODY[TEXT] for UID: ${uid}&quot;)
-        ic.uid(&quot;FETCH&quot;, &quot;${uid} BODY[TEXT]&quot;)
-        String bodyTextResponse = ic.getReplyString()
-        log.info(&quot;${Thread.currentThread().getName()} BODY[TEXT] Response: ${bodyTextResponse}&quot;)
-
-        if (!bodyTextResponse.contains(&quot;OK UID FETCH completed&quot;)) {
-            SampleResult.setSuccessful(false)
-            continueFlag = &quot;false&quot;
-            log.error(&quot;UID FETCH BODY[TEXT] failed: ${bodyTextResponse}&quot;)
-        }
-        vars.put(&quot;FETCH_BODY_TEXT&quot;, bodyTextResponse)
-    }
-
-    // Build combined response for SampleResult
-    String combinedResponse = &quot;&quot;&quot;\
-=== HEADERS ===
-${vars.get(&quot;FETCH_HEADERS&quot;) ?: &quot;SKIPPED&quot;}
-
-=== FLAGS ===
-${vars.get(&quot;FETCH_FLAGS&quot;) ?: &quot;SKIPPED&quot;}
-
-=== BODYSTRUCTURE ===
-${vars.get(&quot;FETCH_BODYSTRUCTURE&quot;) ?: &quot;SKIPPED&quot;}
-
-=== BODY[TEXT] ===
-${vars.get(&quot;FETCH_BODY_TEXT&quot;) ?: &quot;SKIPPED&quot;}
-&quot;&quot;&quot;
-
-    SampleResult.setResponseData(combinedResponse, &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-
+  //log.info(&quot;MSGUID: &quot;+i);
+  log.info(Thread.currentThread().getName()+&quot; UID FETCH&quot;);
+  ic.uid(&quot;FETCH&quot;,i+&quot; BODY[TEXT]&quot;);
+  //log.info(&quot;Command response is: &quot; + ic.getReplyString());
 } catch (Exception e) {
-    SampleResult.setSuccessful(false)
-    if (e.getMessage()?.contains(&quot;Connection closed without indication&quot;)) {
-        continueFlag = &quot;false&quot;
-    }
-    log.error(&quot;${Thread.currentThread().getName()} UID FETCH Exception: ${e}&quot;)
-    SampleResult.setResponseData(&quot;UID FETCH failed: ${e.getMessage()}&quot;, &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
+  SampleResult.setSuccessful(false);
+  if (e.getMessage().contains(&quot;Connection closed without indication&quot;)){
+  continue_flag = &quot;false&quot;;
+  }
+  
+  IsSuccess=false;
+  log.info(Thread.currentThread().getName()+&quot; UID FETCH: &quot;+e);
 }
 
-vars.put(&quot;CONTINUE&quot;, continueFlag)</stringProp>
-              </JSR223Sampler>
+if (!ic.getReplyString().contains(&quot;OK UID FETCH completed&quot;)) {
+  SampleResult.setSuccessful(false);
+  IsSuccess=false;
+  log.info(&quot;Command response is: &quot; + ic.getReplyString());
+}
+
+vars.put(&quot;CONTINUE&quot;,continue_flag);
+SampleResult.setResponseData(ic.getReplyString());
+SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
+                <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
+              </BeanShellSampler>
               <hashTree/>
               <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="UID SEARCH" enabled="true">
                 <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
@@ -2056,99 +1697,45 @@ if (!ic.getReplyString().contains(&quot;OK UID SEARCH completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
-              <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="UID STORE" enabled="true">
-                <stringProp name="cacheKey">true</stringProp>
-                <stringProp name="filename"></stringProp>
-                <stringProp name="parameters"></stringProp>
-                <stringProp name="script">import org.apache.commons.net.imap.IMAPClient
-import java.util.concurrent.ThreadLocalRandom
+              <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="UID STORE" enabled="true">
+                <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
+IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;);
+String continue_flag = &quot;true&quot;;
 
-IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;) as IMAPClient
-boolean ok = true
-String cont = &quot;true&quot;
-StringBuilder out = new StringBuilder()
-String t = Thread.currentThread().name
+// need to add support for situational uic copy of real things found
 
-ArrayList msguid = vars.getObject(&quot;MSGUID&quot;) as ArrayList
-String uid = (msguid?.size() &gt; 0) ? msguid.get(ThreadLocalRandom.current().nextInt(msguid.size())) : &quot;1&quot;
-log.info(t + &quot; Selected UID: &quot; + uid)
-
-if (ic == null) {
-    SampleResult.setSuccessful(false)
-    SampleResult.setResponseData(&quot;ERROR: IMAPClient is null&quot;, &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-    vars.put(&quot;CONTINUE&quot;, &quot;false&quot;)
-    return
+try {
+  log.info(Thread.currentThread().getName()+&quot; UID STORE&quot;);
+  ic.uid(&quot;STORE&quot;,&quot;1 +FLAGS (\\Seen)&quot;);
+  //log.info(&quot;Command response is: &quot; + ic.getReplyString());
+} catch (Exception e) {
+  SampleResult.setSuccessful(false);
+  if (e.getMessage().contains(&quot;Connection closed without indication&quot;)){
+  continue_flag = &quot;false&quot;;
+  }
+  
+  IsSuccess=false;
+  log.info(Thread.currentThread().getName()+&quot; UID STORE: &quot;+e);
 }
 
-// Helper — returns response on OK, null on failure
-def run = { String cmd, String args, String label -&gt;
-    if (cont != &quot;true&quot;) return null
-    try {
-        ic.uid(cmd, args)
-        String r = ic.getReplyString()
-        if (r?.contains(&quot;OK&quot;)) {
-            out.append(&quot;=== &quot; + label + &quot; ===\n&quot; + r + &quot;\n\n&quot;)
-            return r
-        }
-        out.append(&quot;=== &quot; + label + &quot; === [FAILED]\n&quot; + r + &quot;\n\n&quot;)
-        ok = false
-        return null
-    } catch (IOException e) {
-        log.error(t + &quot; &quot; + label + &quot; IOException: &quot; + e.getMessage())
-        if (e.getMessage()?.contains(&quot;Connection closed&quot;)) cont = &quot;false&quot;
-        ok = false; return null
-    } catch (Exception e) {
-        log.error(t + &quot; &quot; + label + &quot; Exception: &quot; + e.getMessage())
-        ok = false; return null
-    }
+if (!ic.getReplyString().contains(&quot;OK UID STORE completed&quot;)) {
+  SampleResult.setSuccessful(false);
+  IsSuccess=false;
+  log.info(&quot;Command response is: &quot; + ic.getReplyString()); 
 }
 
-// STEP 1: Fetch current flags
-String flags = run(&quot;FETCH&quot;, uid + &quot; FLAGS&quot;, &quot;FETCH FLAGS&quot;)
-
-if (flags == null) {
-    SampleResult.setSuccessful(false)
-    vars.put(&quot;CONTINUE&quot;, cont)
-    out.append(&quot;=== SKIPPED ALL — FETCH failed ===\n&quot;)
-    SampleResult.setResponseData(out.toString(), &quot;UTF-8&quot;)
-    SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)
-    return
-}
-
-vars.put(&quot;CURRENT_FLAGS&quot;, flags)
-String cf = vars.get(&quot;CUSTOM_FLAG&quot;)
-if (cf == null || cf.trim().isEmpty()) cf = &quot;CustomLabel&quot;
-
-// STEPS 2-4: Toggle \Seen, \Flagged, Custom — single loop
-def flagList = [
-    [&apos;\\Seen&apos;,    &quot;SEEN&quot;],
-    [&apos;\\Flagged&apos;, &quot;FLAGGED&quot;],
-    [cf,          &quot;CUSTOM&quot;]
-]
-
-for (entry in flagList) {
-    if (cont != &quot;true&quot;) {
-        vars.put(&quot;STORE_&quot; + entry[1] + &quot;_ACTION&quot;, &quot;SKIPPED_CONNECTION_LOST&quot;)
-        continue
-    }
-    boolean has = flags.contains(entry[0])
-    String op   = has ? &quot;-FLAGS&quot; : &quot;+FLAGS&quot;
-    String verb = has ? &quot;REMOVED&quot; : &quot;ADDED&quot;
-    String res  = run(&quot;STORE&quot;, uid + &quot; &quot; + op + &quot; (&quot; + entry[0] + &quot;)&quot;, &quot;STORE &quot; + entry[0] + &quot; -&gt; &quot; + verb)
-    vars.put(&quot;STORE_&quot; + entry[1] + &quot;_ACTION&quot;, res != null ? verb : &quot;FAILED&quot;)
-}
-
-// Final
-if (!ok) SampleResult.setSuccessful(false)
-vars.put(&quot;CONTINUE&quot;, cont)
-SampleResult.setResponseData(out.length() &gt; 0 ? out.toString() : &quot;All operations failed or skipped.&quot;, &quot;UTF-8&quot;)
-SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT)</stringProp>
-                <stringProp name="scriptLanguage">groovy</stringProp>
-              </JSR223Sampler>
+vars.put(&quot;CONTINUE&quot;,continue_flag);
+SampleResult.setResponseData(ic.getReplyString());
+SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
+                <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
+              </BeanShellSampler>
               <hashTree/>
               <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="UNSELECT" enabled="true">
                 <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
@@ -2178,6 +1765,8 @@ if (!ic.getReplyString().contains(&quot;OK UNSELECT completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -2209,6 +1798,8 @@ if (!ic.getReplyString().contains(&quot;OK UNSUBSCRIBE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -2240,6 +1831,8 @@ if (!ic.getReplyString().contains(&quot;OK UNSUBSCRIBE completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -2273,441 +1866,8 @@ if (!ic.getReplyString().contains(&quot;OK XLIST completed&quot;)) {
 vars.put(&quot;CONTINUE&quot;,continue_flag);
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
-                <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
-              </BeanShellSampler>
-              <hashTree/>
-              <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="MOVE" enabled="true">
-                <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
-
-IMAPClient ic = vars.getObject(&quot;IMAPCLIENT&quot;);
-String continue_flag = &quot;true&quot;;
-
-try {
-    log.info(Thread.currentThread().getName() + &quot; MOVE&quot;);
-
-    // Validate IMAP client object
-    if (ic == null) {
-        throw new Exception(&quot;IMAPCLIENT object is null. IMAP connection is not available.&quot;);
-    }
-
-    /*
-     * SOURCE_FOLDER validation
-     */
-    String sourceFolder = vars.get(&quot;SOURCE_FOLDER&quot;);
-
-    if (sourceFolder != null &amp;&amp; !sourceFolder.trim().isEmpty()) {
-        log.info(&quot;SOURCE_FOLDER found in JMeter variables: &quot; + sourceFolder);
-    } else {
-        sourceFolder = props.get(&quot;SOURCE_FOLDER&quot;);
-
-        if (sourceFolder != null &amp;&amp; !sourceFolder.trim().isEmpty()) {
-            log.info(&quot;SOURCE_FOLDER found in JMeter properties: &quot; + sourceFolder);
-        } else {
-            throw new Exception(&quot;SOURCE_FOLDER exception: SOURCE_FOLDER is missing or empty. Please provide SOURCE_FOLDER in JMeter variables or properties.&quot;);
-        }
-    }
-
-    /*
-     * DESTINATION_FOLDER validation
-     */
-    String destinationFolder = vars.get(&quot;DESTINATION_FOLDER&quot;);
-
-    if (destinationFolder != null &amp;&amp; !destinationFolder.trim().isEmpty()) {
-        log.info(&quot;DESTINATION_FOLDER found in JMeter variables: &quot; + destinationFolder);
-    } else {
-        destinationFolder = props.get(&quot;DESTINATION_FOLDER&quot;);
-
-        if (destinationFolder != null &amp;&amp; !destinationFolder.trim().isEmpty()) {
-            log.info(&quot;DESTINATION_FOLDER found in JMeter properties: &quot; + destinationFolder);
-        } else {
-            throw new Exception(&quot;DESTINATION_FOLDER exception: DESTINATION_FOLDER is missing or empty. Please provide DESTINATION_FOLDER in JMeter variables or properties.&quot;);
-        }
-    }
-
-    /*
-     * MESSAGE_RANGE validation
-     * 1. JMeter variable MESSAGE_RANGE
-     * 2. JMeter property MESSAGE_RANGE
-     */
-    String messageRange = vars.get(&quot;MESSAGE_RANGE&quot;);
-
-    if (messageRange != null &amp;&amp; !messageRange.trim().isEmpty()) {
-        log.info(&quot;MESSAGE_RANGE found in JMeter variables: &quot; + messageRange);
-    } else {
-        messageRange = props.get(&quot;MESSAGE_RANGE&quot;);
-
-        if (messageRange != null &amp;&amp; !messageRange.trim().isEmpty()) {
-            log.info(&quot;MESSAGE_RANGE found in JMeter properties: &quot; + messageRange);
-        } else {
-            throw new RuntimeException(&quot;MESSAGE_RANGE is not set in JMeter variables or properties. &quot;
-            + &quot;Please define it via -JMESSAGE_RANGE=1:1 or in User Defined Variables.&quot;);
-            
-        }
-    }
-
-    // Quote folders for IMAP safety
-    String quotedSourceFolder = &quot;\&quot;&quot; + sourceFolder.replace(&quot;\&quot;&quot;, &quot;\\\&quot;&quot;) + &quot;\&quot;&quot;;
-    String quotedDestinationFolder = &quot;\&quot;&quot; + destinationFolder.replace(&quot;\&quot;&quot;, &quot;\\\&quot;&quot;) + &quot;\&quot;&quot;;
-
-    log.info(&quot;SOURCE_FOLDER value used: &quot; + sourceFolder);
-    log.info(&quot;DESTINATION_FOLDER value used: &quot; + destinationFolder);
-    log.info(&quot;MESSAGE_RANGE value used: &quot; + messageRange);
-
-    // Step 1: SELECT source folder
-    ic.sendCommand(&quot;SELECT&quot;, quotedSourceFolder);
-    String selectReply = ic.getReplyString();
-    log.info(&quot;SELECT &quot; + sourceFolder + &quot; response: &quot; + selectReply);
-
-    if (selectReply.contains(&quot;OK&quot;)) {
-        log.info(&quot;SELECT &quot; + sourceFolder + &quot; successful.&quot;);
-    } else {
-        SampleResult.setSuccessful(false);
-        IsSuccess = false;
-
-        String errorMessage = &quot;SELECT exception: SELECT &quot; + sourceFolder + &quot; failed. Response: &quot; + selectReply;
-        log.info(errorMessage);
-
-        vars.put(&quot;CONTINUE&quot;, continue_flag);
-        SampleResult.setResponseData(errorMessage);
-        SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);
-        return;
-    }
-
-    // Step 2: MOVE message/range to destination folder
-    ic.sendCommand(&quot;MOVE&quot;, messageRange + &quot; &quot; + quotedDestinationFolder);
-    String moveReply = ic.getReplyString();
-    log.info(&quot;MOVE response: &quot; + moveReply);
-
-    if (moveReply.contains(&quot;OK&quot;) &amp;&amp;
-        (moveReply.contains(&quot;MOVE completed&quot;) || moveReply.contains(&quot;completed&quot;))) {
-
-        SampleResult.setSuccessful(true);
-
-        log.info(&quot;MOVE successful. Moved message range &quot; + messageRange
-                + &quot; from &quot; + sourceFolder
-                + &quot; to &quot; + destinationFolder);
-
-    } else {
-        SampleResult.setSuccessful(false);
-        IsSuccess = false;
-
-        String errorMessage = &quot;MOVE exception: MOVE failed for message range &quot;
-                + messageRange
-                + &quot; from &quot; + sourceFolder
-                + &quot; to &quot; + destinationFolder
-                + &quot;. Response: &quot; + moveReply;
-
-        log.info(errorMessage);
-    }
-
-    SampleResult.setResponseData(moveReply);
-
-} catch (Exception e) {
-    SampleResult.setSuccessful(false);
-    IsSuccess = false;
-
-    String exceptionMessage = e.getMessage();
-
-    if (exceptionMessage != null &amp;&amp;
-        exceptionMessage.contains(&quot;Connection closed without indication&quot;)) {
-        continue_flag = &quot;false&quot;;
-    } else {
-        continue_flag = &quot;true&quot;;
-    }
-
-    String errorMessage = Thread.currentThread().getName()
-            + &quot; MOVE exception: &quot;
-            + e.toString();
-
-    log.info(errorMessage);
-
-    SampleResult.setResponseData(errorMessage);
-}
-
-vars.put(&quot;CONTINUE&quot;, continue_flag);
-SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
-                <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
-              </BeanShellSampler>
-              <hashTree/>
-              <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="UID MOVE" enabled="true">
-                <stringProp name="BeanShellSampler.query">import org.apache.commons.net.imap.IMAPClient;
-import java.util.ArrayList;
-
-IMAPClient ic = (IMAPClient) vars.getObject(&quot;IMAPCLIENT&quot;);
-String continue_flag = &quot;true&quot;;
-
-try {
-    log.info(Thread.currentThread().getName() + &quot; UID MOVE iteration&quot;);
-
-    // Validate IMAP client object
-    if (ic == null) {
-        throw new Exception(&quot;IMAPCLIENT exception: IMAPCLIENT object is null. IMAP connection is not available.&quot;);
-    }
-
-    /*
-     * SOURCE_FOLDER validation
-     */
-    String sourceFolder = vars.get(&quot;SOURCE_FOLDER&quot;);
-
-    if (sourceFolder != null &amp;&amp; sourceFolder.trim().length() &gt; 0) {
-        log.info(&quot;SOURCE_FOLDER found in JMeter variables: &quot; + sourceFolder);
-    } else {
-        sourceFolder = props.get(&quot;SOURCE_FOLDER&quot;);
-
-        if (sourceFolder != null &amp;&amp; sourceFolder.trim().length() &gt; 0) {
-            log.info(&quot;SOURCE_FOLDER found in JMeter properties: &quot; + sourceFolder);
-        } else {
-            throw new Exception(&quot;SOURCE_FOLDER exception: SOURCE_FOLDER is missing or empty. Please provide SOURCE_FOLDER in JMeter variables or properties.&quot;);
-        }
-    }
-
-    /*
-     * DESTINATION_FOLDER validation
-     */
-    String destinationFolder = vars.get(&quot;DESTINATION_FOLDER&quot;);
-
-    if (destinationFolder != null &amp;&amp; destinationFolder.trim().length() &gt; 0) {
-        log.info(&quot;DESTINATION_FOLDER found in JMeter variables: &quot; + destinationFolder);
-    } else {
-        destinationFolder = props.get(&quot;DESTINATION_FOLDER&quot;);
-
-        if (destinationFolder != null &amp;&amp; destinationFolder.trim().length() &gt; 0) {
-            log.info(&quot;DESTINATION_FOLDER found in JMeter properties: &quot; + destinationFolder);
-        } else {
-            throw new Exception(&quot;DESTINATION_FOLDER exception: DESTINATION_FOLDER is missing or empty. Please provide DESTINATION_FOLDER in JMeter variables or properties.&quot;);
-        }
-    }
-
-    /*
-     * MOVE_COUNT validation
-     */
-    String moveCountStr = vars.get(&quot;MOVE_COUNT&quot;);
-
-    if (moveCountStr != null &amp;&amp; moveCountStr.trim().length() &gt; 0) {
-        log.info(&quot;MOVE_COUNT found in JMeter variables: &quot; + moveCountStr);
-    } else {
-        moveCountStr = props.get(&quot;MOVE_COUNT&quot;);
-
-        if (moveCountStr != null &amp;&amp; moveCountStr.trim().length() &gt; 0) {
-            log.info(&quot;MOVE_COUNT found in JMeter properties: &quot; + moveCountStr);
-        } else {
-            throw new Exception(&quot;MOVE_COUNT exception: MOVE_COUNT is missing or empty. Please provide MOVE_COUNT in JMeter variables or properties.&quot;);
-        }
-    }
-
-    /*
-     * Parse MOVE_COUNT
-     * No default or random value is used.
-     * moveCount is assigned only after valid parsing.
-     */
-    int moveCount;
-
-    try {
-        moveCount = Integer.parseInt(moveCountStr.trim());
-    } catch (NumberFormatException nfe) {
-        throw new Exception(&quot;MOVE_COUNT exception: Invalid MOVE_COUNT value: &quot;
-                + moveCountStr
-                + &quot;. MOVE_COUNT must be a valid integer.&quot;);
-    }
-
-    if (moveCount &gt; 0) {
-        log.info(&quot;MOVE_COUNT validation successful: &quot; + moveCount);
-    } else {
-        throw new Exception(&quot;MOVE_COUNT exception: Invalid MOVE_COUNT value: &quot;
-                + moveCount
-                + &quot;. MOVE_COUNT must be greater than 0.&quot;);
-    }
-
-    // Quote folders for IMAP safety
-    String quotedSourceFolder = &quot;\&quot;&quot; + sourceFolder.replace(&quot;\&quot;&quot;, &quot;\\\&quot;&quot;) + &quot;\&quot;&quot;;
-    String quotedDestinationFolder = &quot;\&quot;&quot; + destinationFolder.replace(&quot;\&quot;&quot;, &quot;\\\&quot;&quot;) + &quot;\&quot;&quot;;
-
-    log.info(&quot;SOURCE_FOLDER value used: &quot; + sourceFolder);
-    log.info(&quot;DESTINATION_FOLDER value used: &quot; + destinationFolder);
-    log.info(&quot;MOVE_COUNT value used: &quot; + moveCount);
-
-    // Step 1: SELECT source folder
-    ic.sendCommand(&quot;SELECT&quot;, quotedSourceFolder);
-    String selectReply = ic.getReplyString();
-
-    log.info(&quot;SELECT &quot; + sourceFolder + &quot; response: &quot; + selectReply);
-
-    if (selectReply.indexOf(&quot;OK&quot;) &gt;= 0) {
-        log.info(&quot;SELECT &quot; + sourceFolder + &quot; successful.&quot;);
-    } else {
-        SampleResult.setSuccessful(false);
-        IsSuccess = false;
-
-        String errorMessage = &quot;SELECT exception: SELECT &quot;
-                + sourceFolder
-                + &quot; failed. Response: &quot;
-                + selectReply;
-
-        log.info(errorMessage);
-
-        vars.put(&quot;CONTINUE&quot;, continue_flag);
-        SampleResult.setResponseData(errorMessage);
-        SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);
-        return;
-    }
-
-    // Step 2: Parse EXISTS count from SELECT response
-    int existsCount = 0;
-    String[] selectLines = selectReply.split(&quot;\\r?\\n&quot;);
-
-    for (int i = 0; i &lt; selectLines.length; i++) {
-        String s = selectLines[i];
-
-        if (s.indexOf(&quot;EXISTS&quot;) &gt;= 0) {
-            String[] parts = s.trim().split(&quot;\\s+&quot;);
-
-            if (parts.length &gt;= 2) {
-                try {
-                    existsCount = Integer.parseInt(parts[1]);
-                } catch (NumberFormatException nfe) {
-                    log.info(&quot;EXISTS exception: Unable to parse EXISTS from line: &quot; + s);
-                }
-            }
-        }
-    }
-
-    log.info(sourceFolder + &quot; has &quot; + existsCount + &quot; messages&quot;);
-
-    if (existsCount &gt; 0) {
-        log.info(&quot;EXISTS validation successful. Message count: &quot; + existsCount);
-    } else {
-        SampleResult.setSuccessful(false);
-        IsSuccess = false;
-
-        String errorMessage = &quot;EXISTS exception: &quot;
-                + sourceFolder
-                + &quot; is empty, nothing to move. 0 EXISTS.&quot;;
-
-        log.info(errorMessage);
-
-        vars.put(&quot;CONTINUE&quot;, &quot;false&quot;);
-        SampleResult.setResponseData(errorMessage);
-        SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);
-        return;
-    }
-
-    int fetchCount = Math.min(moveCount, existsCount);
-
-    // Step 3: FETCH first N sequence messages and get their UIDs
-    ic.sendCommand(&quot;FETCH&quot;, &quot;1:&quot; + fetchCount + &quot; (UID)&quot;);
-    String fetchReply = ic.getReplyString();
-
-    log.info(&quot;FETCH 1:&quot; + fetchCount + &quot; (UID) response: &quot; + fetchReply);
-
-    ArrayList uids = new ArrayList();
-
-    String[] lines = fetchReply.split(&quot;\\r?\\n&quot;);
-
-    for (int i = 0; i &lt; lines.length; i++) {
-        String s = lines[i];
-
-        if (s.startsWith(&quot;* &quot;) &amp;&amp; s.indexOf(&quot;FETCH&quot;) &gt;= 0 &amp;&amp; s.indexOf(&quot;UID&quot;) &gt;= 0) {
-            int uidStart = s.indexOf(&quot;UID &quot;) + 4;
-            int uidEnd = s.indexOf(&quot;)&quot;, uidStart);
-
-            if (uidStart &gt; 3 &amp;&amp; uidEnd &gt; uidStart) {
-                String uid = s.substring(uidStart, uidEnd).trim();
-
-                if (uid.length() &gt; 0) {
-                    uids.add(uid);
-                }
-            }
-        }
-    }
-
-    if (!uids.isEmpty()) {
-        log.info(&quot;UID parsing successful. UID count: &quot; + uids.size());
-    } else {
-        SampleResult.setSuccessful(false);
-        IsSuccess = false;
-
-        String errorMessage = &quot;FETCH exception: No UIDs parsed from FETCH response. Raw response: &quot;
-                + fetchReply;
-
-        log.info(errorMessage);
-
-        vars.put(&quot;CONTINUE&quot;, continue_flag);
-        SampleResult.setResponseData(errorMessage);
-        SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);
-        return;
-    }
-
-    StringBuffer uidSet = new StringBuffer();
-
-    for (int i = 0; i &lt; uids.size(); i++) {
-        if (i &gt; 0) {
-            uidSet.append(&quot;,&quot;);
-        }
-
-        uidSet.append(uids.get(i));
-    }
-
-    log.info(&quot;Moving &quot; + uids.size()
-            + &quot; messages from &quot; + sourceFolder
-            + &quot; to &quot; + destinationFolder
-            + &quot;, UIDs: &quot; + uidSet.toString());
-
-    // Step 4: UID MOVE
-    ic.sendCommand(&quot;UID MOVE&quot;, uidSet.toString() + &quot; &quot; + quotedDestinationFolder);
-    String moveReply = ic.getReplyString();
-
-    log.info(&quot;UID MOVE response: &quot; + moveReply);
-
-    if (moveReply.indexOf(&quot;OK&quot;) &gt;= 0 &amp;&amp;
-        (moveReply.indexOf(&quot;MOVE completed&quot;) &gt;= 0 ||
-         moveReply.indexOf(&quot;UID MOVE completed&quot;) &gt;= 0 ||
-         moveReply.indexOf(&quot;completed&quot;) &gt;= 0)) {
-
-        SampleResult.setSuccessful(true);
-
-        log.info(&quot;UID MOVE successful. Moved &quot; + uids.size()
-                + &quot; messages from &quot; + sourceFolder
-                + &quot; to &quot; + destinationFolder);
-
-    } else {
-        SampleResult.setSuccessful(false);
-        IsSuccess = false;
-
-        String errorMessage = &quot;UID MOVE exception: UID MOVE failed for UIDs &quot;
-                + uidSet.toString()
-                + &quot; from &quot; + sourceFolder
-                + &quot; to &quot; + destinationFolder
-                + &quot;. Response: &quot; + moveReply;
-
-        log.info(errorMessage);
-    }
-
-    SampleResult.setResponseData(moveReply);
-
-} catch (Exception e) {
-    SampleResult.setSuccessful(false);
-    IsSuccess = false;
-
-    String exceptionMessage = e.getMessage();
-
-    if (exceptionMessage != null &amp;&amp;
-        exceptionMessage.indexOf(&quot;Connection closed without indication&quot;) &gt;= 0) {
-        continue_flag = &quot;false&quot;;
-    } else {
-        continue_flag = &quot;true&quot;;
-    }
-
-    String errorMessage = Thread.currentThread().getName()
-            + &quot; UID MOVE exception: &quot;
-            + e.toString();
-
-    log.info(errorMessage);
-
-    SampleResult.setResponseData(errorMessage);
-}
-
-vars.put(&quot;CONTINUE&quot;, continue_flag);
-SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+                <stringProp name="BeanShellSampler.filename"></stringProp>
+                <stringProp name="BeanShellSampler.parameters"></stringProp>
                 <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
               </BeanShellSampler>
               <hashTree/>
@@ -2727,10 +1887,16 @@ try {
 
 SampleResult.setResponseData(ic.getReplyString());
 SampleResult.setDataType(org.apache.jmeter.samplers.SampleResult.TEXT);</stringProp>
+          <stringProp name="BeanShellSampler.filename"></stringProp>
+          <stringProp name="BeanShellSampler.parameters"></stringProp>
           <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
         </BeanShellSampler>
         <hashTree/>
       </hashTree>
     </hashTree>
+    <WorkBench guiclass="WorkBenchGui" testclass="WorkBench" testname="WorkBench" enabled="true">
+      <boolProp name="WorkBench.save">true</boolProp>
+    </WorkBench>
+    <hashTree/>
   </hashTree>
 </jmeterTestPlan>
