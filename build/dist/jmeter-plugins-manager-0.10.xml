@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ivy-module version="2.0">
+	<info organisation="kg.apc"
+		module="jmeter-plugins-manager"
+		revision="0.10"
+		status="release"
+		publication="20261230103723"
+		default="true"
+	/>
+	<configurations>
+		<conf name="default" visibility="public"/>
+	</configurations>
+	<publications>
+		<artifact name="jmeter-plugins-manager" type="jar" ext="jar" conf="default"/>
+	</publications>
+</ivy-module>
